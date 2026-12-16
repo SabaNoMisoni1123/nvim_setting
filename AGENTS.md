@@ -39,6 +39,7 @@
 - `lua/ftmapping.lua`: filetype 固有のキーマップ。
 - `lua/nvim_cmp.lua`: nvim-cmp 設定。
 - `lua/treesitter_config.lua`: nvim-treesitter（main ブランチ）の設定。
+- `lua/project_config.lua`: neovim-project（プロジェクト切り替えとセッション復元）の設定。対象フォルダは端末ごとに ホームディレクトリの `~/local_projects.lua`（リポジトリ外、両 OS 共通）に書く。
 - `lua/nvim_tree.lua`, `lua/lua_line.lua`, `lua/pantran_config.lua`, `lua/img_clip.lua`: 各プラグイン・機能の個別設定。
 - `lua/lsp/`: LSP 補助設定。
 - `lua/overseer/template/`: overseer のテンプレート。

@@ -157,7 +157,6 @@ require("lazy").setup({
       dependencies = {
         "nvim-lua/plenary.nvim",
         { "nvim-telescope/telescope-fzf-native.nvim", build = "make", cond = has_make },
-        "natecraddock/workspaces.nvim",
       },
       config = function()
         local actions = require("telescope.actions")
@@ -174,55 +173,40 @@ require("lazy").setup({
           },
         })
         pcall(require("telescope").load_extension, "fzf")
-        pcall(require("telescope").load_extension, "workspaces")
       end,
     },
 
     ---------------------------------------------------------------------------
-    -- workspaces.nvim
+    -- neovim-project
     ---------------------------------------------------------------------------
     {
-      "natecraddock/workspaces.nvim",
-      cmd = {
-        "WorkspacesAdd",
-        "WorkspacesAddDir",
-        "WorkspacesRemove",
-        "WorkspacesRemoveDir",
-        "WorkspacesRename",
-        "WorkspacesList",
-        "WorkspacesListDirs",
-        "WorkspacesOpen",
-        "WorkspacesSyncDirs",
+      "coffebar/neovim-project",
+      lazy = true, -- init の VimEnter で読み込む
+      dependencies = {
+        "nvim-lua/plenary.nvim",
+        "Shatur/neovim-session-manager",
       },
       keys = {
-        { "<leader>wa", "<cmd>WorkspacesAdd<cr>", desc = "Workspace: Add" },
-        { "<leader>wo", "<cmd>Telescope workspaces<cr>", desc = "Workspace: Open (Telescope)" },
+        { "<Leader>wo", "<Cmd>NeovimProjectDiscover history<CR>", desc = "Project: open" },
+        { "<Leader>wh", "<Cmd>NeovimProjectHistory<CR>",          desc = "Project: history" },
+        { "<Leader>wl", "<Cmd>NeovimProjectLoadRecent<CR>",       desc = "Project: open previous" },
       },
-      opts = {
-        cd_type = "tab",
-      },
+      init = function()
+        -- 復元したファイルにも filetype の設定が効くよう、全設定の読み込み後にセッションを開く。
+        -- lazy.nvim の event は nested にならず、復元時に FileType などが発火しないため使わない。
+        vim.api.nvim_create_autocmd("VimEnter", {
+          group = vim.api.nvim_create_augroup("neovim_project_load", { clear = true }),
+          once = true,
+          nested = true,
+          callback = function()
+            require("lazy").load({ plugins = { "neovim-project" } })
+          end,
+        })
+      end,
+      config = function()
+        require("project_config").setup()
+      end,
     },
-
-    ---------------------------------------------------------------------------
-    -- project.nvim
-    ---------------------------------------------------------------------------
-    -- {
-    --   "ahmedkhalf/project.nvim",
-    --   keys = {
-    --     { "<Leader>fp", "<Cmd>Telescope projects<CR>", desc = "Projects" },
-    --   },
-    --   dependencies = { "nvim-telescope/telescope.nvim" },
-    --   config = function()
-    --     require("project_nvim").setup({
-    --       detection_methods = { "pattern", "lsp" },
-    --       patterns = { ".git", "package.json", ".textlintrc.js", ".textlintrc", "pyproject.toml", "Makefile", "README.md" },
-    --       show_hidden = true,
-    --       silent_chdir = true,
-    --       scope_chdir = "global",
-    --     })
-    --     pcall(require("telescope").load_extension, "projects")
-    --   end,
-    -- },
 
     ---------------------------------------------------------------------------
     -- LSP
