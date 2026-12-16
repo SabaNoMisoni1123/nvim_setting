@@ -38,6 +38,7 @@
 - `lua/autocmd.lua`: autocmd。
 - `lua/ftmapping.lua`: filetype 固有のキーマップ。
 - `lua/nvim_cmp.lua`: nvim-cmp 設定。
+- `lua/treesitter_config.lua`: nvim-treesitter（main ブランチ）の設定。
 - `lua/nvim_tree.lua`, `lua/lua_line.lua`, `lua/quickrun_config.lua`, `lua/pantran_config.lua`, `lua/img_clip.lua`: 各プラグイン・機能の個別設定。
 - `lua/lsp/`: LSP 補助設定。
 - `lua/overseer/template/`: overseer のテンプレート。

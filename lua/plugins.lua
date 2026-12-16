@@ -5,6 +5,11 @@ local uv = vim.uv or vim.loop
 local platform = require("platform")
 local has_make = platform.executable("make")
 local has_ctags = platform.first_executable({ "ctags", "exuberant-ctags", "universal-ctags" }) ~= nil
+-- パーサーのビルドに必要（tree-sitter CLI は 0.26.1 以降）
+local has_treesitter_tools = platform.executable("tree-sitter")
+    and platform.executable("curl")
+    and platform.executable("tar")
+    and platform.first_executable({ "cc", "gcc", "clang", "cl" }) ~= nil
 local words_file = "/usr/share/dict/words"
 
 -- requires に書いた外部コマンドがない端末では、そのキーを登録しない
@@ -104,7 +109,7 @@ require("lazy").setup({
     ---------------------------------------------------------------------------
     {
       "nvim-telescope/telescope.nvim",
-      version = "0.1.8",
+      version = "0.2.*",
       cmd = { "Telescope" },
       keys = available_keys({
         { "<Leader>ff", function() require("telescope.builtin").find_files() end,      desc = "Find files" },
@@ -305,45 +310,12 @@ require("lazy").setup({
     ---------------------------------------------------------------------------
     {
       "nvim-treesitter/nvim-treesitter",
-      branch = "master",
+      branch = "main",
+      lazy = false, -- main は遅延ロード非対応
       build = ":TSUpdate",
-      event = "VeryLazy",
-      cond = function()
-        local compilers = { "cc", "gcc", "clang", "cl", "zig" }
-        for _, compiler in ipairs(compilers) do
-          if vim.fn.executable(compiler) == 1 then
-            return true
-          end
-        end
-        return false
-      end,
+      cond = has_treesitter_tools,
       config = function()
-        local ok, configs = pcall(require, "nvim-treesitter.configs")
-        if not ok then
-          vim.notify("nvim-treesitter.configs not found (check install)", vim.log.levels.ERROR)
-          return
-        end
-        configs.setup({
-          ensure_installed = { "c", "cpp", "python", "markdown" },
-          sync_install = false,
-          auto_install = false,
-          ignore_install = { "tex", "latex" },
-          highlight = {
-            enable = true,
-            disable = { "tex", "latex" },
-            additional_vim_regex_highlighting = false,
-          },
-          incremental_selection = {
-            enable = true,
-            keymaps = {
-              init_selection = "T",
-              node_incremental = "M",
-              scope_incremental = "S",
-              node_decremental = "m",
-            },
-          },
-          indent = { enable = false },
-        })
+        require("treesitter_config").setup()
       end,
     },
 

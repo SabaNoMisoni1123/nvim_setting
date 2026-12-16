@@ -25,7 +25,7 @@ Use only the triggers the plugin supports. Prefer `opts` for a standard setup ca
 ## Repository compatibility
 
 - **LSP:** the repository uses the native `vim.lsp.config` / `vim.lsp.enable`; nvim-lspconfig supplies runtime defaults rather than the deprecated `require("lspconfig").server.setup()` path.
-- **Treesitter:** the repository pins the legacy `nvim-treesitter` master branch. Main-branch examples do not apply until it is migrated.
+- **Treesitter:** the repository uses `nvim-treesitter` main. Do not copy master-branch `configs.setup` examples into it, and check that other plugins do not require the removed `nvim-treesitter.configs` module.
 - **Cross-OS:** the plugin must work, or disable itself cleanly, on both native Windows and WSL. Check build steps, shell commands, and hard-coded paths.
 - **Completion and formatting:** inspect the existing engine and adapters before proposing a replacement; migration cost includes snippets, capabilities, keymaps, and source-specific behavior.
 

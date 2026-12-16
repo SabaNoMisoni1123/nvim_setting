@@ -45,7 +45,7 @@ Attach buffer-local behavior through the existing `on_attach`. Preserve server-p
 
 ## Treesitter
 
-The repository still pins the legacy `nvim-treesitter` master branch (`require("nvim-treesitter.configs").setup(...)`) and skips it when no C compiler exists. The main branch is a different API generation: `require("nvim-treesitter").install(...)` plus native Neovim Treesitter APIs, eager loading, and the `tree-sitter` CLI. Never mix the two; migrate in one deliberate change.
+The repository follows the `nvim-treesitter` main branch, configured in `lua/treesitter_config.lua`: the plugin only installs parsers and queries, and highlighting starts through `vim.treesitter.start()`. It is eager by design and is disabled unless `tree-sitter` (0.26.1+, not from npm), a C compiler, `curl`, and `tar` exist. Older `require("nvim-treesitter.configs").setup(...)` examples are a different API generation.
 
 ## Health checks
 
