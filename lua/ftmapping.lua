@@ -53,25 +53,14 @@ vim.api.nvim_create_autocmd('FileType', {
   end,
 })
 
--- c / cpp
-vim.api.nvim_create_autocmd('FileType', {
-  pattern = { "c", "cpp" },
-  group = autocmd_filetype,
-  callback = function()
-    if vim.fn.exists(':QuickRun') ~= 2 then return end
-    map('n', ',x', '<Cmd>QuickRun make/src<CR>', 'QuickRun make/src')
-    map('n', ',,x', '<Cmd>QuickRun cmake/src<CR>', 'QuickRun cmake/src')
-  end,
-})
-
 -- markdown
 vim.api.nvim_create_autocmd('FileType', {
   pattern = "markdown",
   group = autocmd_filetype,
   callback = function()
-    if vim.fn.exists(':QuickRun') == 2 then
-      map('n', ',x', '<Cmd>QuickRun markdown/marp<CR>', 'QuickRun Marp')
-      map('n', ',,x', '<Cmd>QuickRun markdown/marp-pdf<CR>', 'QuickRun Marp PDF')
+    if require('platform').executable('marp') then
+      map('n', ',x', function() require('overseer').run_task({ name = 'marp: markdown -> html' }) end, 'Marp HTML')
+      map('n', ',,x', function() require('overseer').run_task({ name = 'marp: markdown -> pdf' }) end, 'Marp PDF')
     end
     if require('platform').executable('node') then
       map('n', '<C-x>', '<Cmd>MarkdownPreviewToggle<CR>', 'Toggle Markdown preview')

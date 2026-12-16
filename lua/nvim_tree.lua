@@ -4,15 +4,6 @@ vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
 vim.opt.termguicolors = true
 
--- mapping
-local function map(lhs, rhs, desc)
-  vim.keymap.set('n', lhs, rhs, { silent = true, desc = desc })
-end
-
-map('<leader>d', '<Cmd>NvimTreeToggle expand(\'%:p:h\')<CR>', 'Toggle NvimTree at current file')
-map('<leader>n', '<Cmd>NvimTreeFocus<CR>', 'Focus NvimTree')
-map('st', '<Cmd>tabnew<CR><Cmd>NvimTreeOpen<CR>', 'Open NvimTree in new tab')
-
 local function my_on_attach(bufnr)
   local api = require('nvim-tree.api')
   local function opts(desc)
@@ -64,7 +55,6 @@ end
 
 require 'nvim-tree'.setup {
   on_attach = my_on_attach,
-  respect_buf_cwd = true,
   view = {
     number = false,
     relativenumber = false,

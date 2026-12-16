@@ -45,7 +45,7 @@ local function main()
   info("lsp enabled", table.concat(vim.fn.sort(vim.tbl_keys(lsp)), ", "))
 
   local missing = vim.tbl_filter(function(cmd) return not platform.executable(cmd) end,
-    { "git", "rg", "node", "npm", "make", "gcc", "tree-sitter", "ctags", "pandoc", "marp", "codex" })
+    { "git", "rg", "node", "npm", "make", "gcc", "tree-sitter", "ctags", "pandoc", "marp", "claude" })
   info("missing commands", table.concat(missing, ", "))
 end
 

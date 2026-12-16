@@ -10,6 +10,17 @@ local has_treesitter_tools = platform.executable("tree-sitter")
     and platform.executable("curl")
     and platform.executable("tar")
     and platform.first_executable({ "cc", "gcc", "clang", "cl" }) ~= nil
+
+-- 開いているファイルの場所を起点にツリーを開閉する（ファイルでなければ作業フォルダ）
+local function toggle_tree_at_file()
+  local name = vim.api.nvim_buf_get_name(0)
+  local dir = vim.bo.buftype == "" and name ~= "" and vim.fs.dirname(name) or nil
+  if dir and vim.fn.isdirectory(dir) == 0 then
+    dir = nil
+  end
+  require("nvim-tree.api").tree.toggle({ path = dir or vim.fn.getcwd(), find_file = dir ~= nil })
+end
+
 local words_file = "/usr/share/dict/words"
 
 -- requires に書いた外部コマンドがない端末では、そのキーを登録しない
@@ -234,7 +245,7 @@ require("lazy").setup({
     ---------------------------------------------------------------------------
     {
       "hrsh7th/nvim-cmp",
-      event = "InsertEnter",
+      event = { "InsertEnter", "CmdlineEnter" },
       dependencies = {
         { "onsails/lspkind.nvim" },
         { "hrsh7th/cmp-nvim-lsp" },
@@ -248,7 +259,6 @@ require("lazy").setup({
         { "hrsh7th/cmp-buffer" },
         { "hrsh7th/cmp-path" },
         { "hrsh7th/cmp-cmdline" },
-        { "hrsh7th/cmp-nvim-lsp-signature-help" },
         {
           "uga-rosa/cmp-dictionary",
           cond = vim.fn.filereadable(words_file) == 1,
@@ -267,23 +277,42 @@ require("lazy").setup({
     },
 
     ---------------------------------------------------------------------------
-    -- codex
+    -- Claude Code
     ---------------------------------------------------------------------------
     {
-      "johnseth97/codex.nvim",
-      cond = platform.executable("codex"),
-      cmd = { "Codex", "CodexToggle" },
-      config = function()
-        require("codex").setup({
-          keymaps = { toggle = nil, quit = "<C-w>" },
-          -- border = "single",
-          border = { "+", "-", "+", "|", "+", "-", "+", "|" },
-          width = 0.8,
-          height = 0.8,
-          model = nil,
-          autoinstall = true,
+      "coder/claudecode.nvim",
+      cond = platform.executable("claude"),
+      cmd = {
+        "ClaudeCode", "ClaudeCodeFocus", "ClaudeCodeSelectModel", "ClaudeCodeAdd",
+        "ClaudeCodeSend", "ClaudeCodeTreeAdd", "ClaudeCodeStatus", "ClaudeCodeStart",
+        "ClaudeCodeStop", "ClaudeCodeOpen", "ClaudeCodeClose", "ClaudeCodeDiffAccept",
+        "ClaudeCodeDiffDeny", "ClaudeCodeCloseAllDiffs",
+      },
+      keys = {
+        { "<Leader>ac", "<Cmd>ClaudeCode<CR>",            desc = "Claude: toggle" },
+        { "<Leader>af", "<Cmd>ClaudeCodeFocus<CR>",       desc = "Claude: focus" },
+        { "<Leader>ar", "<Cmd>ClaudeCode --resume<CR>",   desc = "Claude: resume" },
+        { "<Leader>aC", "<Cmd>ClaudeCode --continue<CR>", desc = "Claude: continue" },
+        { "<Leader>am", "<Cmd>ClaudeCodeSelectModel<CR>", desc = "Claude: select model" },
+        { "<Leader>ab", "<Cmd>ClaudeCodeAdd %<CR>",       desc = "Claude: add current file" },
+        { "<Leader>as", "<Cmd>ClaudeCodeSend<CR>",        desc = "Claude: send selection",  mode = "x" },
+        { "<Leader>as", "<Cmd>ClaudeCodeTreeAdd<CR>",     desc = "Claude: add file",        ft = "NvimTree" },
+        { "<Leader>aa", "<Cmd>ClaudeCodeDiffAccept<CR>",  desc = "Claude: accept diff" },
+        { "<Leader>ad", "<Cmd>ClaudeCodeDiffDeny<CR>",    desc = "Claude: deny diff" },
+      },
+      init = function()
+        -- <Esc> は Claude の中断に使うため、ここだけグローバルの割り当てを外す
+        vim.api.nvim_create_autocmd("TermOpen", {
+          group = vim.api.nvim_create_augroup("claude_terminal", { clear = true }),
+          pattern = "term://*//*:*claude*",
+          callback = function(args)
+            vim.keymap.set("t", "<Esc>", "<Esc>", { buffer = args.buf, desc = "Send Esc to Claude" })
+          end,
         })
       end,
+      opts = {
+        terminal = { provider = "native" },
+      },
     },
 
     ---------------------------------------------------------------------------
@@ -293,13 +322,29 @@ require("lazy").setup({
       "nvim-tree/nvim-tree.lua",
       cmd = { "NvimTreeToggle", "NvimTreeOpen", "NvimTreeFocus", "NvimTreeFindFile" },
       keys = {
-        { "<C-n>",     "<Cmd>NvimTreeToggle expand('%:p:h')<CR>", desc = "Toggle NvimTree at current file" },
-        { "<C-b>",     "<Cmd>NvimTreeToggle expand('%:p:h')<CR>", desc = "Toggle NvimTree at current file" },
+        { "<C-n>",     toggle_tree_at_file, desc = "Toggle NvimTree at current file" },
+        { "<C-b>",     toggle_tree_at_file, desc = "Toggle NvimTree at current file" },
         { "<Leader>n", "<Cmd>NvimTreeFocus<CR>",                  desc = "Focus NvimTree" },
-        { "<Leader>d", "<Cmd>NvimTreeToggle expand('%:p:h')<CR>", desc = "Toggle NvimTree at current file" },
+        { "<Leader>d", toggle_tree_at_file, desc = "Toggle NvimTree at current file" },
         { "st",        "<Cmd>tabnew<CR><Cmd>NvimTreeOpen<CR>",    desc = "Open NvimTree in new tab" },
       },
       dependencies = { "nvim-tree/nvim-web-devicons" },
+      init = function()
+        -- `nvim フォルダ名` や `:edit フォルダ名` の時点では未ロードなので、ここで読み込む
+        vim.api.nvim_create_autocmd("BufEnter", {
+          group = vim.api.nvim_create_augroup("nvim_tree_directory", { clear = true }),
+          callback = function(args)
+            if package.loaded["nvim-tree"] then
+              return true
+            end
+            if vim.fn.isdirectory(vim.api.nvim_buf_get_name(args.buf)) == 1 then
+              require("lazy").load({ plugins = { "nvim-tree.lua" } })
+              vim.api.nvim_exec_autocmds("BufEnter", { group = "NvimTree", buffer = args.buf })
+              return true
+            end
+          end,
+        })
+      end,
       config = function()
         require("nvim_tree")
       end,
@@ -351,7 +396,7 @@ require("lazy").setup({
     -- comment
     ---------------------------------------------------------------------------
     {
-      "scrooloose/nerdcommenter",
+      "preservim/nerdcommenter",
       keys = {
         {
           "<Leader>c<Leader>",
@@ -518,7 +563,7 @@ require("lazy").setup({
     },
 
     {
-      "TimUntersberger/neogit",
+      "NeogitOrg/neogit",
       cmd = { "Neogit" },
       dependencies = { "nvim-lua/plenary.nvim" },
       keys = {
@@ -531,11 +576,12 @@ require("lazy").setup({
 
     {
       "akinsho/git-conflict.nvim",
+      event = "BufReadPost", -- 競合の検出とキーの登録に必要
       cmd = {
         "GitConflictChooseOurs", "GitConflictChooseTheirs",
         "GitConflictChooseBoth", "GitConflictChooseNone",
         "GitConflictNextConflict", "GitConflictPrevConflict",
-        "GitConflictEnable",
+        "GitConflictChooseBase", "GitConflictListQf", "GitConflictRefresh",
       },
       config = function()
         require("git-conflict").setup({})
@@ -659,8 +705,6 @@ require("lazy").setup({
       },
     },
 
-    { "gpanders/editorconfig.nvim", event = { "BufReadPost", "BufNewFile" } },
-
     ---------------------------------------------------------------------------
     -- filetype
     ---------------------------------------------------------------------------
@@ -729,7 +773,7 @@ require("lazy").setup({
     },
 
     {
-      "plasticboy/vim-markdown",
+      "preservim/vim-markdown",
       ft = { "markdown" },
       config = function()
         vim.g.vim_markdown_no_default_key_mappings = 1

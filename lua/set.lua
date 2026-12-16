@@ -47,6 +47,7 @@ vim.fn.mkdir(vim.fn.stdpath("config") .. "/tmp", "p")
 vim.opt.backupdir = vim.fn.stdpath("config") .. "/tmp"
 vim.opt.directory = vim.fn.stdpath("config") .. "/tmp"
 vim.opt.undodir = vim.fn.stdpath("config") .. "/tmp"
+vim.opt.undofile = true
 vim.opt.viewdir = vim.fn.stdpath("config") .. "/tmp"
 
 vim.g.have_nerd_font = true

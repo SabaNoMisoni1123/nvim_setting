@@ -99,7 +99,6 @@ cmp.setup {
   sources = {
     { name = 'nvim_lsp',                group_index = 1, priority = 300 },
     { name = 'luasnip',                 group_index = 1, priority = 200 },
-    { name = 'nvim_lsp_signature_help', group_index = 1, priority = 150 },
     { name = 'buffer',                  group_index = 1, priority = 100 },
     { name = 'path',                    group_index = 2, priority = 70 },
 
@@ -151,7 +150,6 @@ cmp.setup {
           buffer = "[Buffer]",
           nvim_lsp = "[LSP]",
           luasnip = "[LuaSnip]",
-          nvim_lsp_signature_help = "[Help]",
           omni = "[Omni]",
           path = "[Path]",
           look = "[Look]",
