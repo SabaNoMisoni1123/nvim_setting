@@ -1,6 +1,6 @@
 ---@type overseer.TempleteDevinition
 
-return {
+local template = {
   name = "pandoc: markdown -> html (self-contained)",
   desc = "Convert current markdown file to standalone self-contained HTML using pandoc",
   builder = function()
@@ -13,8 +13,7 @@ return {
     local base       = vim.fn.fnamemodify(md_file, ":t:r")
     local out_html   = dir .. "/" .. base .. ".html"
 
-    local xdg_config = vim.env.XDG_CONFIG_HOME or (vim.fn.expand("~/.config"))
-    local css_path   = xdg_config .. "/nvim/assets/my_style.css"
+    local css_path   = vim.fn.stdpath("config") .. "/assets/my_style.css"
 
     ---@type overseer.taskDefinition
     return {
@@ -42,4 +41,15 @@ return {
     filetype = { "markdown" },
   },
 
+}
+
+-- 必要なコマンドがない端末では、タスク一覧に出さない
+return {
+  condition = template.condition,
+  generator = function()
+    if not require("platform").first_executable({ "pandoc" }) then
+      return "pandoc が見つかりません"
+    end
+    return { template }
+  end,
 }

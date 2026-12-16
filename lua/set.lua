@@ -5,7 +5,7 @@ vim.opt.timeoutlen = 400
 vim.opt.updatetime = 100
 vim.opt.cursorline = true
 vim.opt.encoding = 'utf-8'
-vim.opt.fileencodings = 'utf-8,ios-2022-jp,euc-jp,sjis,cp932'
+vim.opt.fileencodings = 'utf-8,iso-2022-jp,euc-jp,sjis,cp932'
 vim.opt.nf = "alpha,octal,hex,bin"
 vim.opt.ignorecase = true
 vim.opt.smartcase = true
@@ -36,15 +36,17 @@ vim.opt.conceallevel = 0
 vim.opt.splitbelow = true
 vim.opt.splitright = true
 vim.opt.matchpairs:append { "「:」", "（:）" }
-vim.opt.formatoptions:append { "mM" }
+vim.opt.formatoptions:append("mM")
 vim.opt.clipboard:append { 'unnamedplus' }
 vim.opt.sessionoptions:remove { "buffers" }
 vim.opt.completeopt:remove { "preview" }
 vim.o.shada = "!,'100,<0,s10,h,%0"
 
+-- tmp/ は .gitignore 対象のため、clone 直後の環境では作成が必要
+vim.fn.mkdir(vim.fn.stdpath("config") .. "/tmp", "p")
+vim.opt.backupdir = vim.fn.stdpath("config") .. "/tmp"
+vim.opt.directory = vim.fn.stdpath("config") .. "/tmp"
+vim.opt.undodir = vim.fn.stdpath("config") .. "/tmp"
+vim.opt.viewdir = vim.fn.stdpath("config") .. "/tmp"
 
-
-vim.opt.backupdir = os.getenv("XDG_CONFIG_HOME") .. "/nvim/tmp"
-vim.opt.directory = os.getenv("XDG_CONFIG_HOME") .. "/nvim/tmp"
-vim.opt.undodir = os.getenv("XDG_CONFIG_HOME") .. "/nvim/tmp"
-vim.opt.viewdir = os.getenv("XDG_CONFIG_HOME") .. "/nvim/tmp"
+vim.g.have_nerd_font = true

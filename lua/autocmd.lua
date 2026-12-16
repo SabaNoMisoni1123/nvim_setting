@@ -3,7 +3,7 @@
 vim.api.nvim_create_autocmd("FileType", {
   pattern = "markdown",
   callback = function()
-    vim.opt.formatoptions:append { "r" }
+    vim.opt_local.formatoptions:append("r")
   end,
 })
 

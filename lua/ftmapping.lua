@@ -58,6 +58,7 @@ vim.api.nvim_create_autocmd('FileType', {
   pattern = { "c", "cpp" },
   group = autocmd_filetype,
   callback = function()
+    if vim.fn.exists(':QuickRun') ~= 2 then return end
     map('n', ',x', '<Cmd>QuickRun make/src<CR>', 'QuickRun make/src')
     map('n', ',,x', '<Cmd>QuickRun cmake/src<CR>', 'QuickRun cmake/src')
   end,
@@ -68,9 +69,13 @@ vim.api.nvim_create_autocmd('FileType', {
   pattern = "markdown",
   group = autocmd_filetype,
   callback = function()
-    map('n', ',x', '<Cmd>QuickRun markdown/marp<CR>', 'QuickRun Marp')
-    map('n', ',,x', '<Cmd>QuickRun markdown/marp-pdf<CR>', 'QuickRun Marp PDF')
-    map('n', '<C-x>', '<Cmd>MarkdownPreviewToggle<CR>', 'Toggle Markdown preview')
+    if vim.fn.exists(':QuickRun') == 2 then
+      map('n', ',x', '<Cmd>QuickRun markdown/marp<CR>', 'QuickRun Marp')
+      map('n', ',,x', '<Cmd>QuickRun markdown/marp-pdf<CR>', 'QuickRun Marp PDF')
+    end
+    if require('platform').executable('node') then
+      map('n', '<C-x>', '<Cmd>MarkdownPreviewToggle<CR>', 'Toggle Markdown preview')
+    end
   end,
 })
 

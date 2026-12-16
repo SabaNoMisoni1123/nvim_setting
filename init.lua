@@ -1,7 +1,9 @@
 -- init.lua
 
+local platform = require("platform")
+
 -- WSLでPATHが肥大化している場合の保険（必要に応じて）
-if vim.fn.has("wsl") == 1 then
+if platform.is_wsl then
   local p = vim.env.PATH or ""
   -- /mnt/c などWindowsマウント由来を除外（必要なら条件を調整）
   local filtered = {}
@@ -17,19 +19,22 @@ end
 -- unnamedplus を使う（既に利用中）
 vim.opt.clipboard = "unnamedplus"
 
--- xclip を provider として明示
-vim.g.clipboard = {
-  name = "xclip-wsl2",
-  copy = {
-    ["+"] = "xclip -selection clipboard -in",
-    ["*"] = "xclip -selection primary -in",
-  },
-  paste = {
-    ["+"] = "xclip -selection clipboard -out",
-    ["*"] = "xclip -selection primary -out",
-  },
-  cache_enabled = 1,
-}
+-- WSL で xclip がある場合だけ provider を明示する。
+-- それ以外（Windows の win32yank など）は Neovim の自動検出に任せる。
+if platform.is_wsl and platform.executable("xclip") then
+  vim.g.clipboard = {
+    name = "xclip-wsl2",
+    copy = {
+      ["+"] = "xclip -selection clipboard -in",
+      ["*"] = "xclip -selection primary -in",
+    },
+    paste = {
+      ["+"] = "xclip -selection clipboard -out",
+      ["*"] = "xclip -selection primary -out",
+    },
+    cache_enabled = 1,
+  }
+end
 
 -- Leader
 vim.g.mapleader = " "
@@ -37,7 +42,7 @@ vim.g.maplocalleader = "\\"
 
 -- OS（外部コマンド uname を使わずに判定）
 -- 以前の g:OSTYPE を維持したい場合は以下で同等の値になります
-vim.g.OSTYPE = vim.loop.os_uname().sysname
+vim.g.OSTYPE = vim.uv.os_uname().sysname
 
 -- Providers（不要なものは無効化して起動を軽くする）
 vim.g.loaded_python3_provider = 0

@@ -1,6 +1,6 @@
 -- lua/lsp.lua
 -- ===============================
--- LSP 全体設定（Neovim 0.11.4 + nvim-lspconfig v2 前提）
+-- LSP 全体設定（Neovim 0.12 + nvim-lspconfig v2 前提）
 -- 目的:
 --  - lazy.nvim で遅延ロード（BufReadPre/BufNewFile）を維持
 --  - 自前 FileType ルーティングを捨て、vim.lsp.enable() に一本化して取りこぼし防止
@@ -245,7 +245,7 @@ enable_if_installed("grammarly", "grammarly-languageserver", {
 enable_if_installed("html", "vscode-html-language-server")
 
 -- CSS
-enable_if_installed("cssls", "vscode-css-languageserver")
+enable_if_installed("cssls", "vscode-css-language-server")
 enable_if_installed("css_variables", "css-variables-language-server")
 
 -- ---- lsp_signature ----
@@ -264,7 +264,7 @@ end)
 vim.diagnostic.config({
   virtual_text = { spacing = 1 },
   signs = {
-    test = {
+    text = {
       [vim.diagnostic.severity.ERROR] = "",
       [vim.diagnostic.severity.WARN]  = "",
       [vim.diagnostic.severity.INFO]  = "",

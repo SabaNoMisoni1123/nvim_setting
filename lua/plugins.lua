@@ -2,6 +2,19 @@
 
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
 local uv = vim.uv or vim.loop
+local platform = require("platform")
+local has_make = platform.executable("make")
+local has_ctags = platform.first_executable({ "ctags", "exuberant-ctags", "universal-ctags" }) ~= nil
+local words_file = "/usr/share/dict/words"
+
+-- requires に書いた外部コマンドがない端末では、そのキーを登録しない
+local function available_keys(keys)
+  return vim.tbl_filter(function(key)
+    local requires = key.requires
+    key.requires = nil
+    return requires == nil or platform.executable(requires)
+  end, keys)
+end
 if not uv.fs_stat(lazypath) then
   local lazyrepo = "https://github.com/folke/lazy.nvim.git"
   local out = vim.fn.system({
@@ -52,7 +65,9 @@ else
 end
 
 local todo_panel = require("todo_panel")
-todo_panel.create_user_commands()
+if platform.executable("rg") then
+  todo_panel.create_user_commands()
+end
 
 require("lazy").setup({
     ---------------------------------------------------------------------------
@@ -91,20 +106,20 @@ require("lazy").setup({
       "nvim-telescope/telescope.nvim",
       version = "0.1.8",
       cmd = { "Telescope" },
-      keys = {
+      keys = available_keys({
         { "<Leader>ff", function() require("telescope.builtin").find_files() end,      desc = "Find files" },
         { "<Leader>fr", function() require("telescope.builtin").oldfiles() end,        desc = "Recent files" },
         { "<C-o>",      function() require("telescope.builtin").oldfiles() end,        desc = "Recent files" },
         { "<Leader>fc", function() require("telescope.builtin").command_history() end, desc = "Command history" },
         { "<Leader>fs", function() require("telescope.builtin").spell_suggest() end,   desc = "Spell suggest" },
         { "<Leader>fC", function() require("telescope.builtin").commands() end,        desc = "Commands" },
-        { "<Leader>fg", function() require("telescope.builtin").live_grep() end,       desc = "Live grep" },
-        { "<C-_>",      function() require("telescope.builtin").live_grep() end,       desc = "Live grep" },
-        { "<C-g>",      function() todo_panel.open() end,                              desc = "TODO/FIX panel" },
+        { "<Leader>fg", function() require("telescope.builtin").live_grep() end,       desc = "Live grep", requires = "rg" },
+        { "<C-_>",      function() require("telescope.builtin").live_grep() end,       desc = "Live grep", requires = "rg" },
+        { "<C-g>",      function() todo_panel.open() end,                              desc = "TODO/FIX panel", requires = "rg" },
         { "<Leader>fT", function() require("telescope.builtin").treesitter() end,      desc = "Treesitter" },
         { "<Leader>fq", function() require("telescope.builtin").quickfix() end,        desc = "Quickfix" },
         { "<Leader>fh", function() require("telescope.builtin").help_tags() end,       desc = "Help tags" },
-        { "<Leader>fm", function() require("telescope.builtin").man_pages() end,       desc = "Man pages" },
+        { "<Leader>fm", function() require("telescope.builtin").man_pages() end,       desc = "Man pages", requires = "man" },
         {
           "<Leader>fd",
           function() require("telescope.builtin").diagnostics({ bufnr = 0 }) end,
@@ -121,11 +136,12 @@ require("lazy").setup({
           desc = "Fuzzy find in buffer"
         },
         { "<C-t>",      ":Telescope ",            desc = "Telescope prompt" },
-        { "<Leader>ft", "<Cmd>TodoTelescope<CR>", desc = "TodoTelescope" },
-      },
+        { "<Leader>ft", "<Cmd>TodoTelescope<CR>", desc = "TodoTelescope", requires = "rg" },
+      }),
       dependencies = {
         "nvim-lua/plenary.nvim",
-        { "nvim-telescope/telescope-fzf-native.nvim", build = "make" },
+        { "nvim-telescope/telescope-fzf-native.nvim", build = "make", cond = has_make },
+        "natecraddock/workspaces.nvim",
       },
       config = function()
         local actions = require("telescope.actions")
@@ -142,29 +158,55 @@ require("lazy").setup({
           },
         })
         pcall(require("telescope").load_extension, "fzf")
+        pcall(require("telescope").load_extension, "workspaces")
       end,
+    },
+
+    ---------------------------------------------------------------------------
+    -- workspaces.nvim
+    ---------------------------------------------------------------------------
+    {
+      "natecraddock/workspaces.nvim",
+      cmd = {
+        "WorkspacesAdd",
+        "WorkspacesAddDir",
+        "WorkspacesRemove",
+        "WorkspacesRemoveDir",
+        "WorkspacesRename",
+        "WorkspacesList",
+        "WorkspacesListDirs",
+        "WorkspacesOpen",
+        "WorkspacesSyncDirs",
+      },
+      keys = {
+        { "<leader>wa", "<cmd>WorkspacesAdd<cr>", desc = "Workspace: Add" },
+        { "<leader>wo", "<cmd>Telescope workspaces<cr>", desc = "Workspace: Open (Telescope)" },
+      },
+      opts = {
+        cd_type = "tab",
+      },
     },
 
     ---------------------------------------------------------------------------
     -- project.nvim
     ---------------------------------------------------------------------------
-    {
-      "ahmedkhalf/project.nvim",
-      keys = {
-        { "<Leader>fp", "<Cmd>Telescope projects<CR>", desc = "Projects" },
-      },
-      dependencies = { "nvim-telescope/telescope.nvim" },
-      config = function()
-        require("project_nvim").setup({
-          detection_methods = { "pattern", "lsp" },
-          patterns = { ".git", "package.json", ".textlintrc.js", ".textlintrc", "pyproject.toml", "Makefile", "README.md" },
-          show_hidden = true,
-          silent_chdir = true,
-          scope_chdir = "global",
-        })
-        pcall(require("telescope").load_extension, "projects")
-      end,
-    },
+    -- {
+    --   "ahmedkhalf/project.nvim",
+    --   keys = {
+    --     { "<Leader>fp", "<Cmd>Telescope projects<CR>", desc = "Projects" },
+    --   },
+    --   dependencies = { "nvim-telescope/telescope.nvim" },
+    --   config = function()
+    --     require("project_nvim").setup({
+    --       detection_methods = { "pattern", "lsp" },
+    --       patterns = { ".git", "package.json", ".textlintrc.js", ".textlintrc", "pyproject.toml", "Makefile", "README.md" },
+    --       show_hidden = true,
+    --       silent_chdir = true,
+    --       scope_chdir = "global",
+    --     })
+    --     pcall(require("telescope").load_extension, "projects")
+    --   end,
+    -- },
 
     ---------------------------------------------------------------------------
     -- LSP
@@ -192,11 +234,11 @@ require("lazy").setup({
         { "onsails/lspkind.nvim" },
         { "hrsh7th/cmp-nvim-lsp" },
 
-        { "L3MON4D3/LuaSnip",                   build = "make install_jsregexp" },
+        { "L3MON4D3/LuaSnip",                   build = has_make and "make install_jsregexp" or nil },
         { "honza/vim-snippets" },
 
         { "saadparwaiz1/cmp_luasnip" },
-        { "octaltree/cmp-look" },
+        { "octaltree/cmp-look", cond = platform.executable("look") },
         { "hrsh7th/cmp-omni" },
         { "hrsh7th/cmp-buffer" },
         { "hrsh7th/cmp-path" },
@@ -204,9 +246,10 @@ require("lazy").setup({
         { "hrsh7th/cmp-nvim-lsp-signature-help" },
         {
           "uga-rosa/cmp-dictionary",
+          cond = vim.fn.filereadable(words_file) == 1,
           config = function()
             require("cmp_dictionary").setup({
-              dic = { ["*"] = "/usr/share/dict/words" },
+              paths = { words_file },
               max_number_items = 50,
             })
           end,
@@ -223,6 +266,7 @@ require("lazy").setup({
     ---------------------------------------------------------------------------
     {
       "johnseth97/codex.nvim",
+      cond = platform.executable("codex"),
       cmd = { "Codex", "CodexToggle" },
       config = function()
         require("codex").setup({
@@ -264,6 +308,15 @@ require("lazy").setup({
       branch = "master",
       build = ":TSUpdate",
       event = "VeryLazy",
+      cond = function()
+        local compilers = { "cc", "gcc", "clang", "cl", "zig" }
+        for _, compiler in ipairs(compilers) do
+          if vim.fn.executable(compiler) == 1 then
+            return true
+          end
+        end
+        return false
+      end,
       config = function()
         local ok, configs = pcall(require, "nvim-treesitter.configs")
         if not ok then
@@ -303,16 +356,9 @@ require("lazy").setup({
         "OverseerOpen",
         "OverseerClose",
         "OverseerToggle",
-        "OverseerSaveBundle",
-        "OverseerLoadBundle",
-        "OverseerDeleteBundle",
-        "OverseerRunCmd",
         "OverseerRun",
-        "OverseerInfo",
-        "OverseerBuild",
-        "OverseerQuickAction",
-        "OverseerTaskAction ",
-        "OverseerClearCache",
+        "OverseerShell",
+        "OverseerTaskAction",
       },
       keys = {
         { "<Leader>x", "<Cmd>OverseerRun<CR>",    desc = "Run task" },
@@ -403,10 +449,11 @@ require("lazy").setup({
     ---------------------------------------------------------------------------
     -- ctag
     ---------------------------------------------------------------------------
-    { "soramugi/auto-ctags.vim", lazy = true },
+    { "soramugi/auto-ctags.vim", lazy = true, cond = has_ctags },
 
     {
       "preservim/tagbar",
+      cond = has_ctags,
       keys = {
         { "<Leader>t", "<Cmd>TagbarToggle<CR>", desc = "Tagbar" },
       },
@@ -458,19 +505,20 @@ require("lazy").setup({
       },
       config = function()
         require("scrollbar").setup({
-          show_in_active_only = false,
           set_highlights = true,
-          folds = 1000,
-          max_lines = false,
-          hide_if_all_visible = false,
-          throttle_ms = 100,
-          handle = {
-            text = " ",
-            blend = 30,
-            color = nil,
-            color_nr = nil,
-            highlight = "CursorColumn",
-            hide_if_all_visible = true,
+          scrollbar = {
+            visibility = "active",
+            unit = "line",
+            max_lines = false,
+            throttle_ms = 100,
+            thumb = {
+              text = " ",
+              blend = 30,
+              color = nil,
+              color_nr = nil,
+              highlight = "CursorColumn",
+              hide_if_all_visible = true,
+            },
           },
         })
       end,
@@ -536,6 +584,7 @@ require("lazy").setup({
     ---------------------------------------------------------------------------
     {
       "voldikss/vim-translator",
+      cond = platform.first_executable({ "python3", "python" }) ~= nil,
       cmd = "Translate",
       keys = {
         { "<Leader>x", ":'<,'>Translate<CR>", mode = { "v", "x" }, desc = "Translate selection" },
@@ -550,6 +599,7 @@ require("lazy").setup({
     },
     {
       "potamides/pantran.nvim",
+      cond = platform.executable("curl"),
       cmd = { "Pantran", "PantranSmart", "PantranEngine" },
       config = function()
         require("pantran_config").setup()
@@ -558,6 +608,7 @@ require("lazy").setup({
 
     {
       "glidenote/memolist.vim",
+      cond = (vim.env.MEMO_DIR or "") ~= "",
       keys = {
         { "<Leader><Leader>mn", "<Cmd>MemoNew<CR>",  desc = "MemoNew" },
         { "<Leader><Leader>ml", "<Cmd>MemoList<CR>", desc = "MemoList" },
@@ -643,6 +694,7 @@ require("lazy").setup({
     ---------------------------------------------------------------------------
     {
       "lervag/vimtex",
+      cond = platform.executable("latexmk"),
       ft = { "tex" },
       init = function()
         vim.g.vimtex_syntax_conceal_disable = 1
@@ -718,10 +770,22 @@ require("lazy").setup({
 
     {
       "iamcco/markdown-preview.nvim",
+      cond = platform.executable("node"),
       ft = { "markdown" },
       cmd = { "MarkdownPreview", "MarkdownPreviewToggle", "MarkdownPreviewStop" },
-      build = function()
-        vim.fn["mkdp#util#install"]()
+      -- 付属の mkdp#util#install() は、遅延ロード中は呼べず (E117)、'shell' の設定次第で
+      -- 無言のまま失敗する。そのため付属のインストーラを直接実行する。
+      build = function(plugin)
+        local app = vim.fs.joinpath(plugin.dir, "app")
+        local package = vim.json.decode(table.concat(vim.fn.readfile(vim.fs.joinpath(plugin.dir, "package.json")), "\n"))
+        local tag = "v" .. package.version
+        local cmd = platform.is_windows
+            and { "cmd.exe", "/c", (vim.fs.joinpath(app, "install.cmd"):gsub("/", "\\")), tag }
+            or { vim.fs.joinpath(app, "install.sh"), tag }
+        local result = vim.system(cmd, { cwd = app, text = true }):wait()
+        if result.code ~= 0 or #vim.fn.glob(app .. "/bin/markdown-preview-*", true, true) == 0 then
+          error("markdown-preview のビルドに失敗: " .. (result.stderr ~= "" and result.stderr or result.stdout))
+        end
       end,
       init = function()
         vim.g.mkdp_filetypes = { "markdown" }

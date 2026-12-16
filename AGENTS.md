@@ -1,6 +1,6 @@
 # AGENTS.md
 
-このリポジトリは Neovim の個人設定です。回答は日本語で行い、実装・説明では Neovim v0.11.4 を前提にしてください。
+このリポジトリは Neovim の個人設定です。Windows ネイティブと WSL（Ubuntu）の両方で同じ設定を使います。回答は日本語で行ってください。
 
 ## 基本方針
 
@@ -12,13 +12,24 @@
 
 ## 対象バージョン
 
-- Neovim: v0.11.4
+- Neovim: 0.12 系を基準にする（Windows 環境は v0.12.7 を確認済み）。WSL 側も 0.12 系に揃える。0.13 系は、ユーザーの指示があるまで使わない。
 - 設定言語: Lua
 - プラグイン管理: lazy.nvim
-- LSP 設定: Neovim 0.11 系の `vim.lsp.config()` と `vim.lsp.enable()` を前提にする。
+- LSP 設定: Neovim 0.11 以降の `vim.lsp.config()` と `vim.lsp.enable()` を前提にする。
+
+## OS 対応
+
+- 対象は Windows ネイティブ（`nvim.exe`）と WSL（Ubuntu）。片方だけで動く変更をしない。
+- OS 判定と外部コマンドの確認は `lua/platform.lua` を使い、各ファイルに判定処理を重複させない。
+- 設定ディレクトリは `vim.fn.stdpath("config")` で取得する。`~/.config/nvim` や `XDG_CONFIG_HOME` を直接使わない。
+- 端末ごとに役割が違う。設定は利用しうる全言語分を持ち、各端末では外部コマンドがある機能だけを有効にする。未導入の言語の設定も削除しない。
+- 外部コマンドが必須のプラグインは、`lua/plugins.lua` の spec に `cond` を付ける。一部のキーだけが依存する場合は `available_keys()` の `requires` を使う。
+- LSP サーバーなどの外部ツールはユーザーが導入する。勝手にインストールしない。
+- クリップボードは、WSL に `xclip` がある場合だけ明示し、それ以外は Neovim の自動検出に任せる。
 
 ## リポジトリ構成
 
+- `lua/platform.lua`: OS 判定と外部コマンド確認。
 - `init.lua`: 起動時の入口。WSL/PATH、クリップボード、leader、provider、各 Lua モジュールの読み込みを扱う。
 - `lua/plugins.lua`: lazy.nvim の bootstrap とプラグイン定義を集約する。
 - `lua/lsp.lua`: LSP 全体設定。サーバー有無を確認し、`vim.lsp.config()` / `vim.lsp.enable()` で有効化する。
@@ -30,16 +41,19 @@
 - `lua/nvim_tree.lua`, `lua/lua_line.lua`, `lua/quickrun_config.lua`, `lua/pantran_config.lua`, `lua/img_clip.lua`: 各プラグイン・機能の個別設定。
 - `lua/lsp/`: LSP 補助設定。
 - `lua/overseer/template/`: overseer のテンプレート。
-- `lazy-lock.json`: lazy.nvim のロックファイル。プラグイン更新依頼がない限り不用意に変更しない。
+- `.claude/skills/nvim-config-check/`: 設定変更後の検証手順とスクリプト。
+- `.claude/skills/nvim-maintain/`: プラグイン更新や修復などの保守手順。
+- `.mcp.json`, `.codex/config.toml`: Claude Code / Codex 用の Context7 MCP 設定。
+- `lazy-lock.json`: lazy.nvim のロックファイル。`.gitignore` 対象のため環境ごとに異なる。プラグイン更新依頼がない限り不用意に変更しない。
 
 ## 実装ルール
 
 - Lua は既存スタイルに合わせ、`vim.opt`、`vim.g`、`vim.keymap.set`、`vim.api.nvim_create_autocmd` など Neovim Lua API を使う。
-- Neovim 0.11.4 で非推奨の API は新規に増やさない。
+- 対象バージョンで非推奨の API は新規に増やさない。
   - LSP 診断は `vim.lsp.diagnostic.*` ではなく `vim.diagnostic.*` を使う。
   - 診断ジャンプは `vim.diagnostic.goto_next()` / `goto_prev()` ではなく `vim.diagnostic.jump()` を使う。
 - LSP サーバー追加・変更は `lua/lsp.lua` の `enable_if_installed()` の流れに合わせ、外部コマンドが未導入でも起動エラーにしない。
-- `nvim-lspconfig` を使う場合も、Neovim 0.11.4 前提では `require("lspconfig").SERVER.setup()` を新規追加せず、`vim.lsp.config()` / `vim.lsp.enable()` を優先する。
+- `nvim-lspconfig` を使う場合も、`require("lspconfig").SERVER.setup()` を新規追加せず、`vim.lsp.config()` / `vim.lsp.enable()` を優先する。
 - プラグイン追加・変更は原則 `lua/plugins.lua` に集約し、設定が大きくなる場合だけ `lua/` 配下に専用モジュールを分ける。
 - キーマップは `vim.keymap.set()` を使い、可能な限り `desc` を付ける。既存キーマップとの衝突を確認してから追加する。
 - ファイルタイプ固有の設定は、グローバル設定へ混ぜず `ftmapping.lua`、autocmd、または専用モジュールに寄せる。
@@ -47,7 +61,8 @@
 
 ## 検証
 
-- Lua 構文確認には `nvim --headless -u init.lua +qa` を基本にする。
+- 設定を変更したら `.claude/skills/nvim-config-check/SKILL.md` の手順で検証する。`+qa` だけの起動では遅延ロード分を検証できない。
+- 検証できるのは実行中の OS だけなので、もう一方の OS は未検証と明記する。
 - LSP やプラグインの起動確認が必要な場合は、対象ファイルを指定した headless 起動や `:checkhealth` 相当の確認を行う。
 - プラグイン更新や lockfile 変更を伴う場合は、変更理由と影響範囲を明記する。
 - 実行できなかった検証がある場合は、その理由を回答に明記する。
