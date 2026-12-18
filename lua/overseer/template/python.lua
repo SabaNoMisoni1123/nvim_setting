@@ -1,10 +1,10 @@
----@type overseer.TempleteDevinition
+---@type overseer.TemplateDefinition
 
 local template = {
   name = "Python Template",
   builder = function()
     local file = vim.fn.expand("%")
-    ---@type overseer.taskDefinition
+    ---@type overseer.TaskDefinition
     return {
       -- Ubuntu は python3 のみのことが多い。Windows の python3 はストア用スタブの場合がある
       cmd = { require("platform").first_executable({ "python", "python3" }) or "python" },

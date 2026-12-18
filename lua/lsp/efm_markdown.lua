@@ -3,9 +3,9 @@
 local M = {}
 
 function M.efm_extra_cfg()
-  -- efmls-configs-nvim は「efm 用の linter/formatter 定義集」:contentReference[oaicite:3]{index=3}
+  -- efmls-configs-nvim は efm 用の linter/formatter 定義集。
   -- ここでは textlint だけ efmls-configs を使い、
-  -- markdownlint-cli2 は公式の --format(stdin->stdout) を使う“確実な定義”で手書きします。:contentReference[oaicite:4]{index=4}
+  -- markdownlint-cli2 は --format(stdin->stdout) の定義を使う。
 
   local platform = require("platform")
   local tools = {}
@@ -17,7 +17,7 @@ function M.efm_extra_cfg()
     table.insert(tools, textlint)
   end
 
-  -- markdownlint-cli2 (format): stdin->stdout formatting supported by --format :contentReference[oaicite:5]{index=5}
+  -- markdownlint-cli2 (format): stdin->stdout formatting supported by --format
   if platform.executable("npx") then
     -- cmd.exe は ~ を展開しないため、ここで絶対パスにする
     local config = '"' .. vim.fs.normalize("~/.markdownlint-cli2.jsonc") .. '"'
@@ -39,7 +39,7 @@ function M.efm_extra_cfg()
 
   return {
     init_options = { documentFormatting = true },
-    filetype = { "markdown" },
+    filetypes = { "markdown" },
     settings = {
       rootMarkers = { ".git/" },
       languages = {

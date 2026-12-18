@@ -30,8 +30,9 @@
 ## リポジトリ構成
 
 - `lua/platform.lua`: OS 判定と外部コマンド確認。
-- `init.lua`: 起動時の入口。WSL/PATH、クリップボード、leader、provider、各 Lua モジュールの読み込みを扱う。
+- `init.lua`: 起動時の入口。WSL の PATH と `vim.ui.open`、クリップボード、leader、provider、各 Lua モジュールの読み込みを扱う。
 - `lua/plugins.lua`: lazy.nvim の bootstrap とプラグイン定義を集約する。
+- `lua/lazy_events.lua`: 初回描画の後に発火する遅延ロード用イベント（`User FilePost`、`User LazyFt_<filetype>`）。`BufReadPre` や `ft` は描画前に同期で読み込むため、急がないプラグインはこちらを使う。
 - `lua/lsp.lua`: LSP 全体設定。サーバー有無を確認し、`vim.lsp.config()` / `vim.lsp.enable()` で有効化する。
 - `lua/set.lua`: Neovim オプション設定。
 - `lua/mapping.lua`: グローバルキーマップ。

@@ -1,4 +1,4 @@
----@type overseer.TempleteDevinition
+---@type overseer.TemplateDefinition
 
 local template = {
   name = "pandoc: markdown -> html (self-contained)",
@@ -15,7 +15,7 @@ local template = {
 
     local css_path   = vim.fn.stdpath("config") .. "/assets/my_style.css"
 
-    ---@type overseer.taskDefinition
+    ---@type overseer.TaskDefinition
     return {
       name = ("[pandoc] %s -> %s"):format(md_file, out_html),
       cwd = dir, -- set the working directory for the task

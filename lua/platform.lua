@@ -8,8 +8,12 @@ M.is_windows = vim.fn.has("win32") == 1
 M.is_mac = vim.fn.has("mac") == 1
 M.is_linux = vim.fn.has("linux") == 1 and not M.is_wsl
 
+local executable_cache = {}
 function M.executable(cmd)
-  return vim.fn.executable(cmd) == 1
+  if executable_cache[cmd] == nil then
+    executable_cache[cmd] = vim.fn.executable(cmd) == 1
+  end
+  return executable_cache[cmd]
 end
 
 -- 候補のうち最初に見つかったコマンド名を返す（なければ nil）

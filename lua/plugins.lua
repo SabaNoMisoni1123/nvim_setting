@@ -1,7 +1,6 @@
 -- lua/plugins.lua
 
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
-local uv = vim.uv or vim.loop
 local platform = require("platform")
 local has_make = platform.executable("make")
 local has_ctags = platform.first_executable({ "ctags", "exuberant-ctags", "universal-ctags" }) ~= nil
@@ -31,7 +30,7 @@ local function available_keys(keys)
     return requires == nil or platform.executable(requires)
   end, keys)
 end
-if not uv.fs_stat(lazypath) then
+if not vim.uv.fs_stat(lazypath) then
   local lazyrepo = "https://github.com/folke/lazy.nvim.git"
   local out = vim.fn.system({
     "git",
@@ -61,7 +60,7 @@ if vim.fn.filereadable(colorscheme_cfg_path) == 1 then
   local cfg = dofile(colorscheme_cfg_path)
   colorspec = {
     cfg.repo,
-    event = "UIEnter",
+    lazy = false,
     priority = 1000,
     config = function()
       if type(cfg.cmd) == "string" and cfg.cmd ~= "" then
@@ -72,7 +71,7 @@ if vim.fn.filereadable(colorscheme_cfg_path) == 1 then
 else
   colorspec = {
     "morhetz/gruvbox",
-    event = "UIEnter",
+    lazy = false,
     priority = 1000,
     config = function()
       vim.cmd("colorscheme gruvbox")
@@ -85,6 +84,7 @@ if platform.executable("rg") then
   todo_panel.create_user_commands()
 end
 
+require("lazy_events").setup()
 require("lazy").setup({
     ---------------------------------------------------------------------------
     -- 基盤 / 見た目
@@ -181,7 +181,8 @@ require("lazy").setup({
     ---------------------------------------------------------------------------
     {
       "coffebar/neovim-project",
-      lazy = true, -- init の VimEnter で読み込む
+      lazy = true,
+      cmd = { "NeovimProjectDiscover", "NeovimProjectHistory", "NeovimProjectLoad", "NeovimProjectLoadHist", "NeovimProjectLoadRecent" },
       dependencies = {
         "nvim-lua/plenary.nvim",
         "Shatur/neovim-session-manager",
@@ -199,7 +200,10 @@ require("lazy").setup({
           once = true,
           nested = true,
           callback = function()
-            require("lazy").load({ plugins = { "neovim-project" } })
+            -- 復元対象がなければ起動時には読み込まない。
+            if require("project_config").prepare_startup() then
+              require("lazy").load({ plugins = { "neovim-project" } })
+            end
           end,
         })
       end,
@@ -213,7 +217,7 @@ require("lazy").setup({
     ---------------------------------------------------------------------------
     {
       "neovim/nvim-lspconfig",
-      event = { "BufReadPre", "BufNewFile" },
+      event = "User FilePost",
       dependencies = {
         "ray-x/lsp_signature.nvim",
         "hrsh7th/cmp-nvim-lsp",
@@ -253,7 +257,7 @@ require("lazy").setup({
             })
           end,
         },
-        { "yutkat/cmp-mocword" },
+        { "yutkat/cmp-mocword", cond = platform.executable("mocword") },
       },
       config = function()
         require("nvim_cmp")
@@ -284,16 +288,6 @@ require("lazy").setup({
         { "<Leader>aa", "<Cmd>ClaudeCodeDiffAccept<CR>",  desc = "Claude: accept diff" },
         { "<Leader>ad", "<Cmd>ClaudeCodeDiffDeny<CR>",    desc = "Claude: deny diff" },
       },
-      init = function()
-        -- <Esc> は Claude の中断に使うため、ここだけグローバルの割り当てを外す
-        vim.api.nvim_create_autocmd("TermOpen", {
-          group = vim.api.nvim_create_augroup("claude_terminal", { clear = true }),
-          pattern = "term://*//*:*claude*",
-          callback = function(args)
-            vim.keymap.set("t", "<Esc>", "<Esc>", { buffer = args.buf, desc = "Send Esc to Claude" })
-          end,
-        })
-      end,
       opts = {
         terminal = { provider = "native" },
       },
@@ -367,13 +361,13 @@ require("lazy").setup({
         { "<Leader>o", "<Cmd>OverseerToggle<CR>", desc = "Toggle task list" },
       },
       config = function()
-        require("overseer").setup({
-          templates = {
-            "markdown2html",
-            "python",
-            "builtin",
-          }
-        })
+        require("overseer").setup({})
+        local ok, lualine = pcall(require, "lualine")
+        if ok then
+          local cfg = lualine.get_config()
+          table.insert(cfg.sections.lualine_x, 2, "overseer")
+          lualine.setup(cfg)
+        end
       end,
     },
 
@@ -386,30 +380,23 @@ require("lazy").setup({
         {
           "<Leader>c<Leader>",
           "<Plug>NERDCommenterToggle",
-          mode = { "n", "v" },
+          mode = { "n", "x" },
           remap = true,
           silent = true,
           desc = "Toggle comment"
         },
       },
       init = function()
-        vim.g.NERDCreateDefaultMappings = 0
-      end,
-      config = function()
         vim.g.NERDSpaceDelims = 1
         vim.g.NERDDefaultAlign = "left"
         vim.g.NERDCreateDefaultMappings = 0
-        vim.keymap.set("n", "<Leader>c<Leader>", "<Plug>NERDCommenterToggle",
-          { remap = true, silent = true, desc = "Toggle comment" })
-        vim.keymap.set("v", "<Leader>c<Leader>", "<Plug>NERDCommenterToggle",
-          { remap = true, silent = true, desc = "Toggle comment" })
       end,
     },
 
     {
       "folke/todo-comments.nvim",
       dependencies = { "nvim-lua/plenary.nvim" },
-      event = { "BufReadPost", "BufNewFile" },
+      event = "User FilePost",
       cmd = { "TodoTelescope", "TodoQuickFix", "TodoLocList" },
       config = function()
         require("todo-comments").setup({
@@ -441,8 +428,7 @@ require("lazy").setup({
 
     {
       "lukas-reineke/indent-blankline.nvim",
-      event = "VeryLazy",
-      dependencies = { "nvim-treesitter/nvim-treesitter" },
+      event = "User FilePost",
       config = function()
         require("ibl").setup({ indent = { char = "|" } })
       end,
@@ -460,7 +446,7 @@ require("lazy").setup({
         { "<Leader>t", "<Cmd>TagbarToggle<CR>", desc = "Tagbar" },
       },
       dependencies = { "soramugi/auto-ctags.vim" },
-      config = function()
+      init = function()
         vim.g.tagbar_map_togglesort = "S"
         vim.g.tagbar_map_togglepause = "T"
         vim.g.tagbar_map_toggleautoclose = "C"
@@ -501,6 +487,7 @@ require("lazy").setup({
     ---------------------------------------------------------------------------
     {
       "petertriho/nvim-scrollbar",
+      event = "User FilePost",
       cmd = { "ScrollbarToggle" },
       keys = {
         { "<C-s>", "<Cmd>ScrollbarToggle<CR>", desc = "Toggle Scrollbar" },
@@ -508,6 +495,7 @@ require("lazy").setup({
       config = function()
         require("scrollbar").setup({
           set_highlights = true,
+          providers = { gitsigns = true },
           scrollbar = {
             visibility = "active",
             unit = "line",
@@ -528,8 +516,7 @@ require("lazy").setup({
 
     {
       "lewis6991/gitsigns.nvim",
-      event = "VeryLazy",
-      dependencies = { "petertriho/nvim-scrollbar" },
+      event = "User FilePost",
       config = function()
         require("gitsigns").setup({
           signs = {
@@ -541,9 +528,6 @@ require("lazy").setup({
             untracked    = { text = "┆" },
           },
         })
-        pcall(function()
-          require("scrollbar.handlers.gitsigns").setup()
-        end)
       end,
     },
 
@@ -561,7 +545,7 @@ require("lazy").setup({
 
     {
       "akinsho/git-conflict.nvim",
-      event = "BufReadPost", -- 競合の検出とキーの登録に必要
+      event = "User FilePost",
       cmd = {
         "GitConflictChooseOurs", "GitConflictChooseTheirs",
         "GitConflictChooseBoth", "GitConflictChooseNone",
@@ -570,6 +554,12 @@ require("lazy").setup({
       },
       config = function()
         require("git-conflict").setup({})
+        -- 初回の BufRead はロード前に終わるため、現在のバッファを検出する。
+        vim.api.nvim_exec_autocmds("BufRead", {
+          group = "GitConflictCommands",
+          buffer = vim.api.nvim_get_current_buf(),
+          modeline = false,
+        })
       end,
     },
 
@@ -590,7 +580,7 @@ require("lazy").setup({
       cond = platform.first_executable({ "python3", "python" }) ~= nil,
       cmd = "Translate",
       keys = {
-        { "<Leader>x", ":'<,'>Translate<CR>", mode = { "v", "x" }, desc = "Translate selection" },
+        { "<Leader>x", ":'<,'>Translate<CR>", mode = "x", desc = "Translate selection" },
       },
       init = function()
         vim.g.translator_target_lang = "ja"
@@ -617,10 +607,9 @@ require("lazy").setup({
         { "<Leader><Leader>ml", "<Cmd>MemoList<CR>", desc = "MemoList" },
         { "<Leader><Leader>mg", "<Cmd>MemoGrep<CR>", desc = "MemoGrep" },
       },
-      config = function()
+      init = function()
         vim.g.memolist_path                 = "$MEMO_DIR"
         vim.g.memolist_memo_date            = "%Y%m%d-%H%M"
-        vim.g.memolist_vimfiler_option      = "-split -winwidth=50 -simple"
         vim.g.memolist_memo_suffix          = "md"
         vim.g.memolist_filename_date        = "%y%m%d_"
         vim.g.memolist_delimiter_yaml_start = "---"
@@ -628,7 +617,7 @@ require("lazy").setup({
       end,
     },
 
-    { "junegunn/vim-easy-align",    keys = { { "ga", mode = "x", desc = "EasyAlign" } } },
+    { "junegunn/vim-easy-align",    keys = { { "ga", "<Plug>(EasyAlign)", mode = "x", remap = true, desc = "EasyAlign" } } },
 
     {
       "nvim-mini/mini.pairs",
@@ -641,21 +630,9 @@ require("lazy").setup({
     {
       "t9md/vim-quickhl",
       keys = {
-        { "<Leader>m", mode = "n", desc = "Quickhl mark" },
-        { "<Leader>m", mode = "x", desc = "Quickhl mark" },
-        { "<Leader>M", mode = "n", desc = "Quickhl reset" },
-        { "<Leader>M", mode = "x", desc = "Quickhl reset" },
+        { "<Leader>m", "<Plug>(quickhl-manual-this)", mode = { "n", "x" }, remap = true, silent = true, desc = "Quickhl mark" },
+        { "<Leader>M", "<Plug>(quickhl-manual-reset)", mode = { "n", "x" }, remap = true, silent = true, desc = "Quickhl reset" },
       },
-      config = function()
-        vim.keymap.set("n", "<Leader>m", "<Plug>(quickhl-manual-this)",
-          { remap = true, silent = true, desc = "Quickhl mark" })
-        vim.keymap.set("x", "<Leader>m", "<Plug>(quickhl-manual-this)",
-          { remap = true, silent = true, desc = "Quickhl mark" })
-        vim.keymap.set("n", "<Leader>M", "<Plug>(quickhl-manual-reset)",
-          { remap = true, silent = true, desc = "Quickhl reset" })
-        vim.keymap.set("x", "<Leader>M", "<Plug>(quickhl-manual-reset)",
-          { remap = true, silent = true, desc = "Quickhl reset" })
-      end,
     },
 
     {
@@ -672,20 +649,10 @@ require("lazy").setup({
         {
           "<Leader>b",
           "<Plug>(openbrowser-smart-search)",
-          mode = "n",
+          mode = { "n", "x" },
           remap = true,
           silent = true,
-          desc =
-          "OpenBrowser search"
-        },
-        {
-          "<Leader>b",
-          "<Plug>(openbrowser-smart-search)",
-          mode = "x",
-          remap = true,
-          silent = true,
-          desc =
-          "OpenBrowser search"
+          desc = "OpenBrowser search"
         },
       },
     },
@@ -702,16 +669,10 @@ require("lazy").setup({
         vim.g.vimtex_mappings_enabled = 0
 
         vim.g.vimtex_compiler_latexmk = {
-          build_dir = "",
-          callback = 1,
-          continuous = 1,
-          executable = "latexmk",
-          hooks = {},
           options = {
             "-verbose",
             "-file-line-error",
             "-synctex=1",
-            "-interaction=nonstopmode",
             "-interaction=nonstopmode",
           },
         }
@@ -721,15 +682,14 @@ require("lazy").setup({
           "Underfull",
         }
 
-        local ostype = vim.loop.os_uname().sysname
-        if ostype == "Darwin" then
+        if platform.is_mac then
           vim.g.vimtex_view_method = "skim"
           vim.g.vimtex_view_skim_sync = 1
           vim.g.vimtex_view_skim_activate = 1
-        elseif ostype == "Linux" then
-          if vim.fn.executable("zathura") == 1 then
+        elseif not platform.is_windows then
+          if platform.executable("zathura") then
             vim.g.vimtex_view_method = "zathura"
-          else
+          elseif platform.executable("evince") then
             vim.g.vimtex_view_method = "general"
             vim.g.vimtex_view_general_viewer = "evince"
           end
@@ -745,30 +705,23 @@ require("lazy").setup({
 
     {
       "mattn/emmet-vim",
-      event = "InsertEnter",
-      ft = { "html", "htm", "md", "markdown", "vue" },
+      event = { "InsertEnter", "User LazyFt_html", "User LazyFt_markdown", "User LazyFt_vue" },
       init = function()
         vim.g.user_emmet_leader_key = ",,"
       end,
     },
 
     {
-      "creativenull/efmls-configs-nvim",
-      ft = { "markdown" }, -- markdown を開いた時だけロード
-    },
-
-    {
       -- 箇条書きの自動継続、Tab / Shift+Tab によるネスト変更など。Neovim 0.11 以降が必要。
       -- <CR> / <Tab> は、nvim-cmp など既存の buffer-local マップがあればそちらへ委譲される。
       "YousefHadder/markdown-plus.nvim",
-      ft = "markdown",
+      event = "User LazyFt_markdown",
       opts = {},
     },
 
     {
       "iamcco/markdown-preview.nvim",
       cond = platform.executable("node"),
-      ft = { "markdown" },
       cmd = { "MarkdownPreview", "MarkdownPreviewToggle", "MarkdownPreviewStop" },
       -- 付属の mkdp#util#install() は、遅延ロード中は呼べず (E117)、'shell' の設定次第で
       -- 無言のまま失敗する。そのため付属のインストーラを直接実行する。
@@ -803,7 +756,15 @@ require("lazy").setup({
           toc = {},
         }
       end,
-      -- copy cmd.exe to wsl env
+      config = function()
+        -- ロード前に BufEnter が終わるため、現在のバッファにコマンドを作る。
+        vim.api.nvim_exec_autocmds("BufEnter", {
+          group = "mkdp_init",
+          buffer = vim.api.nvim_get_current_buf(),
+          modeline = false,
+        })
+      end,
+      -- WSL では cmd.exe でブラウザを開く。init.lua が /mnt/* を PATH から除くため、cmd.exe を PATH の通った場所（~/.local/bin など）に置く。
     },
 
     -- {
@@ -824,26 +785,25 @@ require("lazy").setup({
 
     {
       "kana/vim-textobj-syntax",
-      keys = { { "ay", mode = "o" }, { "iy", mode = "o" }, { "ay", mode = "v" }, { "iy", mode = "v" } },
+      keys = {
+        { "ay", "<Plug>(textobj-syntax-a)", mode = { "o", "x" }, remap = true, desc = "Syntax text object around" },
+        { "iy", "<Plug>(textobj-syntax-i)", mode = { "o", "x" }, remap = true, desc = "Syntax text object inside" },
+      },
       dependencies = { "kana/vim-textobj-user" },
-      config = function()
-        vim.keymap.set("o", "ay", "<Plug>(textobj-syntax-a)", { remap = true, desc = "Syntax text object around" })
-        vim.keymap.set("o", "iy", "<Plug>(textobj-syntax-i)", { remap = true, desc = "Syntax text object inside" })
-        vim.keymap.set("v", "ay", "<Plug>(textobj-syntax-a)", { remap = true, desc = "Syntax text object around" })
-        vim.keymap.set("v", "iy", "<Plug>(textobj-syntax-i)", { remap = true, desc = "Syntax text object inside" })
+      init = function()
+        vim.g.textobj_syntax_no_default_key_mappings = 1
       end,
     },
 
     {
       "thinca/vim-textobj-between",
-      keys = { { "af", mode = "o" }, { "if", mode = "o" }, { "af", mode = "v" }, { "if", mode = "v" } },
+      keys = {
+        { "af", "<Plug>(textobj-between-a)", mode = { "o", "x" }, remap = true, desc = "Between text object around" },
+        { "if", "<Plug>(textobj-between-i)", mode = { "o", "x" }, remap = true, desc = "Between text object inside" },
+      },
       dependencies = { "kana/vim-textobj-user" },
-      config = function()
+      init = function()
         vim.g.textobj_between_no_default_key_mappings = 1
-        vim.keymap.set("o", "af", "<Plug>(textobj-between-a)", { remap = true, desc = "Between text object around" })
-        vim.keymap.set("o", "if", "<Plug>(textobj-between-i)", { remap = true, desc = "Between text object inside" })
-        vim.keymap.set("v", "af", "<Plug>(textobj-between-a)", { remap = true, desc = "Between text object around" })
-        vim.keymap.set("v", "if", "<Plug>(textobj-between-i)", { remap = true, desc = "Between text object inside" })
       end,
     },
 
@@ -853,31 +813,49 @@ require("lazy").setup({
     {
       "rhysd/vim-operator-surround",
       keys = {
-        { "sa",  mode = "v" }, { "sd", mode = "v" }, { "sr", mode = "v" },
-        { "sdd", mode = "n" }, { "srr", mode = "n" },
+        { "sa", "<Plug>(operator-surround-append)", mode = "x", remap = true, desc = "Surround append" },
+        { "sd", "<Plug>(operator-surround-delete)", mode = "x", remap = true, desc = "Surround delete" },
+        { "sr", "<Plug>(operator-surround-replace)", mode = "x", remap = true, desc = "Surround replace" },
+        { "sdd", "<Plug>(operator-surround-delete)<Plug>(textobj-multiblock-a)", mode = "n", remap = true, desc = "Surround delete block" },
+        { "srr", "<Plug>(operator-surround-replace)<Plug>(textobj-multiblock-a)", mode = "n", remap = true, desc = "Surround replace block" },
       },
       dependencies = { "kana/vim-operator-user", "osyo-manga/vim-textobj-multiblock" },
-      config = function()
-        vim.keymap.set("v", "sa", "<Plug>(operator-surround-append)", { remap = true, desc = "Surround append" })
-        vim.keymap.set("v", "sd", "<Plug>(operator-surround-delete)", { remap = true, desc = "Surround delete" })
-        vim.keymap.set("v", "sr", "<Plug>(operator-surround-replace)", { remap = true, desc = "Surround replace" })
-        vim.keymap.set("n", "sdd", "<Plug>(operator-surround-delete)<Plug>(textobj-multiblock-a)",
-          { remap = true, desc = "Surround delete block" })
-        vim.keymap.set("n", "srr", "<Plug>(operator-surround-replace)<Plug>(textobj-multiblock-a)",
-          { remap = true, desc = "Surround replace block" })
-      end,
     },
 
     {
       "kana/vim-textobj-entire",
       keys = {
-        { "av", mode = "o" }, { "iv", mode = "o" },
-        { "av", mode = "v" }, { "iv", mode = "v" },
+        { "av", "<Plug>(textobj-entire-a)", mode = { "o", "x" }, remap = true, desc = "Entire text object around" },
+        { "iv", "<Plug>(textobj-entire-i)", mode = { "o", "x" }, remap = true, desc = "Entire text object inside" },
       },
       dependencies = { "kana/vim-textobj-user" },
+      init = function()
+        vim.g.textobj_entire_no_default_key_mappings = 1
+      end,
     },
 
-    { "fuenor/jpmoveword.vim", event = { "BufReadPost", "BufNewFile" } },
+    {
+      "fuenor/jpmoveword.vim",
+      -- キー登録は VimEnter 限定なので、遅延ロード用のキーを直接指定する。
+      keys = {
+        { "w", "<Plug>EolMove_w", mode = "n", remap = true, silent = true, desc = "行末を考慮して次の単語へ" },
+        { "b", "<Plug>EolMove_b", mode = "n", remap = true, silent = true, desc = "行末を考慮して前の単語へ" },
+        { "e", "<Plug>EolMove_e", mode = "n", remap = true, silent = true, desc = "行末を考慮して単語末へ" },
+        { "W", "<Plug>JpMove_nW", mode = "n", remap = true, silent = true, desc = "次の日本語単語へ" },
+        { "W", "<Plug>JpMove_oW", mode = "o", remap = true, silent = true, desc = "次の日本語単語まで選択" },
+        { "W", "<Plug>JpMove_xW", mode = "x", remap = true, silent = true, desc = "次の日本語単語まで選択" },
+        { "B", "<Plug>JpMove_nB", mode = "n", remap = true, silent = true, desc = "前の日本語単語へ" },
+        { "B", "<Plug>JpMove_oB", mode = "o", remap = true, silent = true, desc = "前の日本語単語まで選択" },
+        { "B", "<Plug>JpMove_xB", mode = "x", remap = true, silent = true, desc = "前の日本語単語まで選択" },
+        { "E", "<Plug>JpMove_nE", mode = "n", remap = true, silent = true, desc = "日本語単語末へ" },
+        { "E", "<Plug>JpMove_oE", mode = "o", remap = true, silent = true, desc = "日本語単語末まで選択" },
+        { "E", "<Plug>JpMove_xE", mode = "x", remap = true, silent = true, desc = "日本語単語末まで選択" },
+        { "iW", "<Plug>JpTextObjctIon", mode = "o", remap = true, silent = true, desc = "日本語単語の内側" },
+        { "iW", "<Plug>JpTextObjctIxn", mode = "x", remap = true, silent = true, desc = "日本語単語の内側" },
+        { "aW", "<Plug>JpTextObjctAon", mode = "o", remap = true, silent = true, desc = "日本語単語全体" },
+        { "aW", "<Plug>JpTextObjctAxn", mode = "x", remap = true, silent = true, desc = "日本語単語全体" },
+      },
+    },
   },
   {
     ui = { border = "single" },
@@ -886,24 +864,15 @@ require("lazy").setup({
     -- runtime標準pluginの無効化
     ---------------------------------------------------------------------------
     performance = {
-      cache = { enabled = true },
-      reset_packpath = true,
       rtp = {
-        reset = true,
         disabled_plugins = {
           "gzip",
           "tarPlugin",
           "zipPlugin",
-          "tohtml",
           "tutor",
-          "man",
           "netrwPlugin",
           "matchit",
-          -- "matchparen",
-          -- "shada",
-          -- "spellfile",
-          -- "rplugin",
-          -- "osc52",
+          "rplugin",
         },
       },
     },

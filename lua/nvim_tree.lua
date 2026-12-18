@@ -1,9 +1,5 @@
 -- lua/nvim_tree.lua
 
-vim.g.loaded_netrw = 1
-vim.g.loaded_netrwPlugin = 1
-vim.opt.termguicolors = true
-
 local function my_on_attach(bufnr)
   local api = require('nvim-tree.api')
   local function opts(desc)
@@ -17,7 +13,7 @@ local function my_on_attach(bufnr)
   vim.keymap.set('n', 'h', api.tree.change_root_to_parent, opts('Up'))
   vim.keymap.set('n', 'H', api.tree.collapse_all, opts('Collapse All'))
   vim.keymap.set('n', 'l', api.tree.change_root_to_node, opts('CD'))
-  vim.keymap.set('n', '.', api.tree.toggle_hidden_filter, opts('Toggle Dotfiles'))
+  vim.keymap.set('n', '.', api.filter.dotfiles.toggle, opts('Toggle Dotfiles'))
   vim.keymap.set('n', '<C-s>', api.node.open.horizontal, opts('Open: Horizontal Split'))
   vim.keymap.set('n', '<C-v>', api.node.open.vertical, opts('Open: Vertical Split'))
   vim.keymap.set('n', '<C-t>', api.node.open.tab, opts('Open: New Tab'))
@@ -35,22 +31,6 @@ local function my_on_attach(bufnr)
   vim.keymap.set('n', '<C-x>', api.fs.cut, opts('Cut file'))
   vim.keymap.set('n', 'dd', api.fs.remove, opts('Delete'))
   vim.keymap.set('n', 'q', api.tree.close, opts('Close'))
-end
-
--- WSL環境専用の vim.ui.open 設定
-if vim.fn.has("wsl") == 1 then
-  vim.ui.open = function(path)
-    -- URL（http:// や https://）の場合はパス変換せずにそのままブラウザで開く
-    if path:match("^https?://") then
-      vim.fn.jobstart({ "explorer.exe", path }, { detach = true })
-    else
-      -- ローカルファイルの場合は、WSLのパスをWindows形式（\\wsl$\...）に変換
-      local win_path = vim.fn.systemlist(string.format("wslpath -w %s", vim.fn.shellescape(path)))[1]
-      if win_path and win_path ~= "" then
-        vim.fn.jobstart({ "/mnt/c/Windows/explorer.exe", win_path }, { detach = true })
-      end
-    end
-  end
 end
 
 require 'nvim-tree'.setup {

@@ -8,7 +8,6 @@ local state = {
 }
 
 -- DeepL Free のキーは api-free エンドポイントを使う（末尾 :fx 判定）
--- DeepL公式：Free と Pro でエンドポイントが異なる :contentReference[oaicite:3]{index=3}
 local function deepl_base_url(auth_key)
   if auth_key and auth_key:sub(-3) == ":fx" then
     return "https://api-free.deepl.com"
@@ -30,7 +29,7 @@ local function refresh_deepl_usage(cb)
     "curl", "-sS",
     "-H", "Authorization: DeepL-Auth-Key " .. key,
     url,
-  }, { text = true }, function(res)
+  }, { text = true }, vim.schedule_wrap(function(res)
     if res.code ~= 0 then
       state.deepl = { ok = false, count = nil, limit = nil }
       cb(false)
@@ -48,7 +47,7 @@ local function refresh_deepl_usage(cb)
     state.deepl.limit = tonumber(json.character_limit)
     state.deepl.ok = (state.deepl.count ~= nil and state.deepl.limit ~= nil)
     cb(state.deepl.ok)
-  end)
+  end))
 end
 
 local function choose_engine(cb)

@@ -4,8 +4,6 @@ local cmp = require 'cmp'
 local luasnip = require 'luasnip'
 local lspkind = require 'lspkind'
 
-vim.opt.completeopt = { 'menu', 'menuone', 'noselect' }
-
 cmp.setup {
   -- 事前選択は無効化：意図せぬ <CR> 確定を防ぐ
   preselect = cmp.PreselectMode.None,
@@ -13,25 +11,14 @@ cmp.setup {
   -- snippet 展開エンジンの指定（必須）
   snippet = {
     expand = function(args)
-      require('luasnip').lsp_expand(args.body)
+      luasnip.lsp_expand(args.body)
     end,
-  },
-
-  -- 補完/ドキュメントウィンドウの見た目（必要なら枠線を有効化）
-  window = {
-    -- completion = cmp.config.window.bordered(),
-    -- documentation = cmp.config.window.bordered(),
   },
 
   -- 入力体験の微調整（任意）
   -- 推奨：UI/挙動のブレを減らす
   completion = {
     completeopt = 'menu,menuone,noselect',
-  },
-
-  -- ゴーストテキストを使わない
-  experimental = {
-    ghost_text = false,
   },
 
   -- キーマップ
@@ -174,22 +161,20 @@ cmp.setup.filetype('gitcommit', {
 -- ファイルタイプ別設定：tex（LaTeX）
 cmp.setup.filetype('tex', {
   sources = cmp.config.sources({
-    { name = 'mocword', group_index = 1, priority = 300 },
-    { name = 'luasnip', group_index = 1, priority = 200 },
-    { name = 'buffer',  group_index = 2, priority = 100 },
-    { name = 'omni',    group_index = 2, priority = 70 },
-    { name = 'path',    group_index = 2, priority = 70 },
+    { name = 'mocword', priority = 300 },
+    { name = 'luasnip', priority = 200 },
+    { name = 'buffer',  priority = 100 },
+    { name = 'omni',    priority = 70 },
+    { name = 'path',    priority = 70 },
     {
       name = 'look',
       keyword_length = 2,
       option = { convert_case = true, loud = true },
-      group_index = 3,
       priority = 30,
     },
     {
       name = 'dictionary',
       keyword_length = 2,
-      group_index = 3,
       priority = 10,
     },
   })
@@ -198,22 +183,20 @@ cmp.setup.filetype('tex', {
 -- ファイルタイプ別設定：text / markdown
 cmp.setup.filetype({ 'text', 'markdown' }, {
   sources = cmp.config.sources({
-    { name = 'luasnip',  group_index = 1, priority = 500 },
-    { name = 'nvim_lsp', group_index = 1, priority = 300 },
-    { name = 'mocword',  group_index = 2, priority = 300 },
-    { name = 'buffer',   group_index = 2, priority = 250 },
-    { name = 'path',     group_index = 3, priority = 70 },
+    { name = 'luasnip',  priority = 500 },
+    { name = 'nvim_lsp', priority = 300 },
+    { name = 'mocword',  priority = 300 },
+    { name = 'buffer',   priority = 250 },
+    { name = 'path',     priority = 70 },
     {
       name = 'look',
       keyword_length = 1,
       option = { convert_case = true, loud = true },
-      group_index = 3,
       priority = 200,
     },
     {
       name = 'dictionary',
       keyword_length = 1,
-      group_index = 3,
       priority = 100,
     },
   })
@@ -239,42 +222,17 @@ cmp.setup.cmdline(':', {
 ----------------------------------------------------------------
 -- LuaSnip 設定
 ----------------------------------------------------------------
-local ls            = require("luasnip")
--- 以降のローカル変数は必要に応じてスニペ定義で使用
-local s             = ls.snippet
-local sn            = ls.snippet_node
-local isn           = ls.indent_snippet_node
-local t             = ls.text_node
-local i             = ls.insert_node
-local f             = ls.function_node
-local c             = ls.choice_node
-local d             = ls.dynamic_node
-local r             = ls.restore_node
-
-local events        = require("luasnip.util.events")
-local ai            = require("luasnip.nodes.absolute_indexer")
-local fmt           = require("luasnip.extras.fmt").fmt
-local extras        = require("luasnip.extras")
-local m             = extras.m
-local l             = extras.l
-local rep           = extras.rep
-local postfix       = require("luasnip.extras.postfix").postfix
-
 -- SnipMate 形式のスニペットを lazy load
-local snipmate_path = vim.fn.expand('~/.local/share/nvim/site/pack/packer/opt/vim-snippets/snippets')
 require("luasnip.loaders.from_snipmate").lazy_load({
-  path = snipmate_path,
+  paths = { vim.fs.joinpath(require("lazy.core.config").plugins["vim-snippets"].dir, "snippets") },
   default_priority = 1,
   override_priority = 1,
 })
 
 -- 自作スニペットのロード
 local cfg_dir = vim.fn.stdpath('config')
-local my_snip_path = (os.getenv("XDG_CONFIG_HOME") and (os.getenv("XDG_CONFIG_HOME") .. "/nvim/snippets"))
-    or (cfg_dir .. "/snippets")
-
 require("luasnip.loaders.from_snipmate").lazy_load({
-  path = my_snip_path,
+  paths = { vim.fs.joinpath(cfg_dir, "snippets") },
   default_priority = 10,
   override_priority = 10,
 })

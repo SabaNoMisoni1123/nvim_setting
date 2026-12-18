@@ -13,6 +13,21 @@ if platform.is_wsl then
     end
   end
   vim.env.PATH = table.concat(filtered, ":")
+
+  -- explorer.exe は成功時も終了コード 1 を返すため、結果を gx に返さない。
+  vim.ui.open = function(path)
+    local cmd = { "/mnt/c/Windows/explorer.exe" }
+    if path:match("^%a[%w+.-]*://") then
+      cmd[2] = path
+    else
+      local result = vim.system({ "wslpath", "-w", vim.fs.normalize(path) }, { text = true }):wait()
+      if result.code ~= 0 then
+        return nil, result.stderr or "wslpath に失敗しました"
+      end
+      cmd[2] = vim.trim(result.stdout)
+    end
+    vim.system(cmd, { detach = true })
+  end
 end
 
 -- clipboard
@@ -40,14 +55,12 @@ end
 vim.g.mapleader = " "
 vim.g.maplocalleader = "\\"
 
--- OS（外部コマンド uname を使わずに判定）
--- 以前の g:OSTYPE を維持したい場合は以下で同等の値になります
-vim.g.OSTYPE = vim.uv.os_uname().sysname
-
 -- Providers（不要なものは無効化して起動を軽くする）
 vim.g.loaded_python3_provider = 0
 vim.g.loaded_node_provider = 0
 vim.g.loaded_perl_provider = 0
+
+vim.g.tex_flavor = "latex"
 
 -- Settings / mappings / plugins
 require("mapping")

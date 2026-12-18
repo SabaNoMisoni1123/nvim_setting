@@ -67,9 +67,9 @@ local function search_count()
   if not pat or pat == '' then return '' end
 
   -- 正規表現フラグを軽く除去（見た目用）
-  pat = pat:gsub([[\\V]], '')
-           :gsub([[\\c]], '')
-           :gsub([[\\C]], '')
+  pat = pat:gsub([[\V]], '')
+           :gsub([[\c]], '')
+           :gsub([[\C]], '')
 
   local maxlen = 10
   if vim.fn.strchars(pat) > maxlen then
@@ -141,11 +141,6 @@ require('lualine').setup {
     theme = 'auto',
     component_separators = { left = '│', right = '│' },
     section_separators = { left = '', right = '' },
-    disabled_filetypes = {
-      statusline = {},
-      winbar = {},
-    },
-    ignore_focus = {},
     always_divide_middle = true,
     globalstatus = true,
     refresh = {
@@ -159,7 +154,7 @@ require('lualine').setup {
     lualine_b = {
       'branch',
       {
-        project_root, cond = function() return project_root() ~= '' end
+        project_root
       },
     },
     lualine_c = {
@@ -172,7 +167,7 @@ require('lualine').setup {
     },
     lualine_x = {
       { 'filetype',      icon_only = true },
-      { 'overseer' },
+      -- overseer は読み込まれたときに plugins.lua の config が追加する。
       {
         'diagnostics',
         symbols = { error = '', warn = '', info = '', hint = '' },
@@ -205,21 +200,4 @@ require('lualine').setup {
     lualine_y = {},
     lualine_z = {}
   },
-  winbar = {
-    lualine_a = {},
-    lualine_b = {},
-    lualine_c = {},
-    lualine_x = {},
-    lualine_y = {},
-    lualine_z = {}
-  },
-  inactive_winbar = {
-    lualine_a = {},
-    lualine_b = {},
-    lualine_c = {},
-    lualine_x = {},
-    lualine_y = {},
-    lualine_z = {}
-  },
-  extensions = {}
 }
