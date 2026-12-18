@@ -24,10 +24,11 @@ vim.opt.expandtab = true
 vim.opt.smartindent = true
 vim.opt.inccommand = "split"
 vim.opt.foldlevel = 99
+vim.opt.foldlevelstart = 99
 vim.opt.foldmethod = "indent"
 vim.opt.list = true
 vim.opt.listchars = { tab = '»-', trail = '~', extends = '»', precedes = '«', nbsp = '%' }
-vim.opt.ambiwidth = "double"
+vim.opt.ambiwidth = "single"
 vim.opt.backspace = "eol,indent,start"
 vim.opt.wildmode = "list:full"
 vim.opt.wildignore = vim.opt.wildignore + { '*.o', '*.obj', '*.pyc', '*.so', '*.dll' }

@@ -758,15 +758,11 @@ require("lazy").setup({
     },
 
     {
-      "preservim/vim-markdown",
-      ft = { "markdown" },
-      config = function()
-        vim.g.vim_markdown_no_default_key_mappings = 1
-        vim.g.vim_markdown_conceal = 0
-        vim.g.vim_markdown_conceal_code_blocks = 0
-        vim.g.vim_markdown_math = 1
-        vim.g.vim_markdown_new_list_item_indent = 0
-      end,
+      -- 箇条書きの自動継続、Tab / Shift+Tab によるネスト変更など。Neovim 0.11 以降が必要。
+      -- <CR> / <Tab> は、nvim-cmp など既存の buffer-local マップがあればそちらへ委譲される。
+      "YousefHadder/markdown-plus.nvim",
+      ft = "markdown",
+      opts = {},
     },
 
     {

@@ -34,7 +34,6 @@ map('v', '<Leader>k', 'gg', 'Move to first line')
 map('v', '<Leader>j', 'G', 'Move to last line')
 
 -- insert mapping
-map('i', ',', ',<Space>', 'Insert comma and space')
 map('i', '<C-g>', '<Esc><Cmd>update<CR>a', 'Save and continue insert')
 map('i', '<C-l>', '<Esc><Cmd>update<CR>', 'Save and leave insert')
 map('i', 'jj', '<Esc>', 'Exit insert mode')
