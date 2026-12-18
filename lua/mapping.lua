@@ -1,5 +1,13 @@
 -- lua/mapping.lua
 
+local platform = require("platform")
+
+-- Windows ネイティブでは cmd.exe ではなく PowerShell でターミナルを開く（他 OS は既定のシェル）
+local function open_terminal()
+  local ps = platform.is_windows and platform.first_executable({ "pwsh", "powershell" })
+  vim.cmd(ps and ("terminal " .. ps) or "terminal")
+end
+
 local default_opts = { silent = true }
 
 local function map(mode, lhs, rhs, desc, opts)
@@ -11,7 +19,6 @@ local function map(mode, lhs, rhs, desc, opts)
 end
 
 -- terminal mapping
-map('t', '<ESC>', '<C-\\><C-n>', 'Exit terminal mode')
 map('t', 'jj', '<C-\\><C-n>', 'Exit terminal mode')
 
 -- visual mapping
@@ -64,8 +71,14 @@ map('n', 'sJ', '<C-w>J', 'Move window down')
 map('n', 'sK', '<C-w>K', 'Move window up')
 map('n', 'sH', '<C-w>H', 'Move window left')
 map('n', 'sL', '<C-w>L', 'Move window right')
-map('n', 'sx', '<Cmd>tab split<CR><Cmd>terminal<CR>', 'Open terminal in new tab')
-map('n', 'sz', '<Cmd>10split | setlocal winfixheight<CR><Cmd>terminal<CR>', 'Open fixed-height terminal')
+map('n', 'sx', function()
+  vim.cmd("tab split")
+  open_terminal()
+end, 'Open terminal in new tab')
+map('n', 'sz', function()
+  vim.cmd("10split | setlocal winfixheight")
+  open_terminal()
+end, 'Open fixed-height terminal')
 map('n', 'sn', '<Cmd>tabnext<CR>', 'Next tab')
 map('n', 'sp', '<Cmd>tabprevious<CR>', 'Previous tab')
 map('n', 's=', '<C-w>=', 'Equalize window sizes')
