@@ -283,3 +283,30 @@ require("luasnip.loaders.from_snipmate").lazy_load({
 require("luasnip.loaders.from_lua").lazy_load({
   paths = { cfg_dir .. "/lua_snippets" },
 })
+
+-- リポジトリ外のプライベートスニペット。
+-- 場所は ~/.nvim_snippets/ に固定し、実体（OneDrive など）へはリンクでつなぐ。
+-- 実フォルダの名前をこの設定にも設定ファイルにも書かないための方式。端末ごとに一度だけ作る:
+--   Windows: mklink /J %USERPROFILE%\.nvim_snippets "<実フォルダ>"
+--   WSL    : ln -s "<実フォルダ>" ~/.nvim_snippets
+-- 中身:
+--   snipmate/  SnipMate 形式（<filetype>.snippets）
+--   lua/       Lua 形式（<filetype>.lua）
+-- なければ何もしない。リポジトリ内の同名トリガーより優先する。
+local private_root = vim.fs.joinpath(vim.uv.os_homedir(), ".nvim_snippets")
+
+local private_snipmate = vim.fs.joinpath(private_root, "snipmate")
+if vim.fn.isdirectory(private_snipmate) == 1 then
+  require("luasnip.loaders.from_snipmate").lazy_load({
+    paths = { private_snipmate },
+    default_priority = 20,
+    override_priority = 20,
+  })
+end
+
+local private_lua = vim.fs.joinpath(private_root, "lua")
+if vim.fn.isdirectory(private_lua) == 1 then
+  require("luasnip.loaders.from_lua").lazy_load({
+    paths = { private_lua },
+  })
+end
