@@ -309,6 +309,7 @@ require("lazy").setup({
         { "<C-n>",     toggle_tree_at_file, desc = "Toggle NvimTree at current file" },
         { "<C-b>",     toggle_tree_at_file, desc = "Toggle NvimTree at current file" },
         { "<Leader>n", "<Cmd>NvimTreeFocus<CR>",                  desc = "Focus NvimTree" },
+        { "<C-e>",     "<Cmd>NvimTreeFocus<CR>",                  desc = "Show and focus NvimTree", mode = "n" },
         { "<Leader>d", toggle_tree_at_file, desc = "Toggle NvimTree at current file" },
         { "st",        "<Cmd>tabnew<CR><Cmd>NvimTreeOpen<CR>",    desc = "Open NvimTree in new tab" },
       },

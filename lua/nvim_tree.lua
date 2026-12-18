@@ -55,6 +55,14 @@ end
 
 require 'nvim-tree'.setup {
   on_attach = my_on_attach,
+  -- neovim-project がプロジェクトを開くときの :cd にツリーのルートを追従させる
+  sync_root_with_cwd = true,
+  actions = {
+    change_dir = {
+      -- グローバル cwd（プロジェクトルート）より上の階層へは移動させない
+      restrict_above_cwd = true,
+    },
+  },
   view = {
     number = false,
     relativenumber = false,
