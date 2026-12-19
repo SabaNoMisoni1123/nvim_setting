@@ -5,7 +5,12 @@
 local M = {}
 
 -- markdown は markdown_inline とセットで必要
-local parsers = { "c", "cpp", "python", "markdown", "markdown_inline" }
+local parsers = {
+  "c", "cpp", "rust", "python", "bash",
+  "javascript", "typescript", "tsx", "vue", "html", "css",
+  "json", "yaml",
+  "markdown", "markdown_inline",
+}
 
 -- vimtex の構文ハイライトを使うため対象外にする
 local excluded = { tex = true, latex = true, plaintex = true }

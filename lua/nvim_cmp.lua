@@ -59,9 +59,9 @@ cmp.setup {
       end
     end, { "i", "c" }),
 
-    -- ③ <CR>で選択中候補を確定（Tabで選んだ1件目も確定可）
+    -- ③ <CR>で選択中候補を確定（未選択なら通常の改行）
     ['<CR>'] = cmp.mapping.confirm({
-      select = true,                          -- 未選択でも最上位を選んで確定
+      select = false,                         -- 未選択の候補は確定しない
       behavior = cmp.ConfirmBehavior.Replace, -- 置換確定
     }),
 

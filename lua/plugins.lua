@@ -115,6 +115,25 @@ require("lazy").setup({
       end,
     },
 
+    {
+      "folke/which-key.nvim",
+      event = "VeryLazy",
+      opts = {
+        -- Select mode はスニペットの入力中に使うため対象外にする
+        -- 1 文字のキーは自動では対象にならないため、s は明示する
+        triggers = { { "<auto>", mode = "nxo" }, { "s", mode = "n" } },
+        spec = {
+          { "<Leader>a",         group = "Claude" },
+          { "<Leader>c",         group = "Comment" },
+          { "<Leader>f",         group = "Find" },
+          { "<Leader>g",         group = "Git" },
+          { "<Leader>w",         group = "Project / Save all" },
+          { "<Leader><Leader>m", group = "Memo" },
+          { "s",                 group = "Window / Tab" },
+        },
+      },
+    },
+
     ---------------------------------------------------------------------------
     -- Telescope
     ---------------------------------------------------------------------------
@@ -375,25 +394,6 @@ require("lazy").setup({
     -- comment
     ---------------------------------------------------------------------------
     {
-      "preservim/nerdcommenter",
-      keys = {
-        {
-          "<Leader>c<Leader>",
-          "<Plug>NERDCommenterToggle",
-          mode = { "n", "x" },
-          remap = true,
-          silent = true,
-          desc = "Toggle comment"
-        },
-      },
-      init = function()
-        vim.g.NERDSpaceDelims = 1
-        vim.g.NERDDefaultAlign = "left"
-        vim.g.NERDCreateDefaultMappings = 0
-      end,
-    },
-
-    {
       "folke/todo-comments.nvim",
       dependencies = { "nvim-lua/plenary.nvim" },
       event = "User FilePost",
@@ -564,7 +564,9 @@ require("lazy").setup({
     },
 
     {
-      "sindrets/diffview.nvim",
+      -- sindrets/diffview.nvim の後継フォーク（モジュール名とコマンド名は同じ）
+      "dlyongemallo/diffview-plus.nvim",
+      version = "*",
       keys = {
         { "<Leader>gd", "<Cmd>DiffviewOpen<CR>",  desc = "DiffviewOpen" },
         { "<Leader>gq", "<Cmd>DiffviewClose<CR>", desc = "DiffviewClose" },

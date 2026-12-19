@@ -21,17 +21,17 @@ end
 -- terminal mapping
 map('t', 'jj', '<C-\\><C-n>', 'Exit terminal mode')
 
--- visual mapping
-map('v', 'y', 'y`]', 'Yank and keep cursor at selection end')
-map('v', 'p', 'p`]', 'Paste and keep cursor at selection end')
-map('v', 'g+', 'g<C-a>', 'Increment selection')
-map('v', 'g-', 'g<C-x>', 'Decrement selection')
-map('v', '>', '>gv', 'Indent selection')
-map('v', '<', '<gv', 'Dedent selection')
-map('v', '<Leader>h', '^', 'Move to first non-blank')
-map('v', '<Leader>l', '$', 'Move to line end')
-map('v', '<Leader>k', 'gg', 'Move to first line')
-map('v', '<Leader>j', 'G', 'Move to last line')
+-- visual mapping（'v' は Select mode にも効き、スニペットの入力を妨げるため 'x' を使う）
+map('x', 'y', 'y`]', 'Yank and keep cursor at selection end')
+map('x', 'p', 'p`]', 'Paste and keep cursor at selection end')
+map('x', 'g+', 'g<C-a>', 'Increment selection')
+map('x', 'g-', 'g<C-x>', 'Decrement selection')
+map('x', '>', '>gv', 'Indent selection')
+map('x', '<', '<gv', 'Dedent selection')
+map('x', '<Leader>h', '^', 'Move to first non-blank')
+map('x', '<Leader>l', '$', 'Move to line end')
+map('x', '<Leader>k', 'gg', 'Move to first line')
+map('x', '<Leader>j', 'G', 'Move to last line')
 
 -- insert mapping
 map('i', '<C-g>', '<Esc><Cmd>update<CR>a', 'Save and continue insert')
@@ -107,6 +107,8 @@ map('n', '>', '>>', 'Indent line')
 map('n', '<', '<<', 'Dedent line')
 map('n', 'O', 'O<Esc>0D', 'Open blank line above')
 map('n', '?', '/', 'Forward search')
+map('n', '<Leader>c<Leader>', 'gcc', 'Toggle comment', { remap = true })
+map('x', '<Leader>c<Leader>', 'gc', 'Toggle comment', { remap = true })
 map('n', 'ds', '<Cmd>%s/\\s\\+$//e<CR><C-o>', 'Remove trailing whitespace')
 
 -- <C-space> for IME
