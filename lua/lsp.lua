@@ -29,10 +29,10 @@ local function get_vue_language_server_dir()
 end
 
 -- ---- common ----
-local base_cap = vim.lsp.protocol.make_client_capabilities()
-local ok_cmp, cmp_lsp = pcall(require, "cmp_nvim_lsp")
-local capabilities = ok_cmp and cmp_lsp.default_capabilities(base_cap) or base_cap
-vim.lsp.config("*", { capabilities = capabilities })
+local ok_blink, blink = pcall(require, "blink.cmp")
+if ok_blink then
+  vim.lsp.config("*", { capabilities = blink.get_lsp_capabilities() })
+end
 
 vim.api.nvim_create_autocmd("LspAttach", {
   group = vim.api.nvim_create_augroup("lsp_keymaps", { clear = true }),
@@ -189,18 +189,6 @@ enable_if_installed("html", "vscode-html-language-server")
 -- CSS
 enable_if_installed("cssls", "vscode-css-language-server")
 enable_if_installed("css_variables", "css-variables-language-server")
-
--- ---- lsp_signature ----
-pcall(function()
-  require("lsp_signature").setup({
-    floating_window = true,
-    floating_window_above_cur_line = true,
-    bind = true,
-    handler_opts = { border = "single" },
-    zindex = 10,
-    doc_lines = 0,
-  })
-end)
 
 -- ---- diagnostics ----
 vim.diagnostic.config({

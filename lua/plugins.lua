@@ -20,8 +20,6 @@ local function toggle_tree_at_file()
   require("nvim-tree.api").tree.toggle({ path = dir or vim.fn.getcwd(), find_file = dir ~= nil })
 end
 
-local words_file = "/usr/share/dict/words"
-
 -- requires に書いた外部コマンドがない端末では、そのキーを登録しない
 local function available_keys(keys)
   return vim.tbl_filter(function(key)
@@ -70,7 +68,7 @@ if vim.fn.filereadable(colorscheme_cfg_path) == 1 then
   }
 else
   colorspec = {
-    "morhetz/gruvbox",
+    "ellisonleao/gruvbox.nvim",
     lazy = false,
     priority = 1000,
     config = function()
@@ -125,6 +123,7 @@ require("lazy").setup({
         spec = {
           { "<Leader>a",         group = "Claude" },
           { "<Leader>c",         group = "Comment" },
+          { "<Leader>e",         group = "Jump" },
           { "<Leader>f",         group = "Find" },
           { "<Leader>g",         group = "Git" },
           { "<Leader>w",         group = "Project / Save all" },
@@ -238,8 +237,7 @@ require("lazy").setup({
       "neovim/nvim-lspconfig",
       event = "User FilePost",
       dependencies = {
-        "ray-x/lsp_signature.nvim",
-        "hrsh7th/cmp-nvim-lsp",
+        "saghen/blink.cmp",
         "creativenull/efmls-configs-nvim",
       },
       config = function()
@@ -248,38 +246,19 @@ require("lazy").setup({
     },
 
     ---------------------------------------------------------------------------
-    -- nvim-cmp
+    -- 補完
     ---------------------------------------------------------------------------
     {
-      "hrsh7th/nvim-cmp",
+      "saghen/blink.cmp",
+      -- v2 は破壊的変更が続いているため v1 に固定する（タグ版はビルド済みバイナリを使える）
+      version = "1.*",
       event = { "InsertEnter", "CmdlineEnter" },
       dependencies = {
-        { "onsails/lspkind.nvim" },
-        { "hrsh7th/cmp-nvim-lsp" },
-
-        { "L3MON4D3/LuaSnip",                   build = has_make and "make install_jsregexp" or nil },
+        { "L3MON4D3/LuaSnip",  build = has_make and "make install_jsregexp" or nil },
         { "honza/vim-snippets" },
-
-        { "saadparwaiz1/cmp_luasnip" },
-        { "octaltree/cmp-look", cond = platform.executable("look") },
-        { "hrsh7th/cmp-omni" },
-        { "hrsh7th/cmp-buffer" },
-        { "hrsh7th/cmp-path" },
-        { "hrsh7th/cmp-cmdline" },
-        {
-          "uga-rosa/cmp-dictionary",
-          cond = vim.fn.filereadable(words_file) == 1,
-          config = function()
-            require("cmp_dictionary").setup({
-              paths = { words_file },
-              max_number_items = 50,
-            })
-          end,
-        },
-        { "yutkat/cmp-mocword", cond = platform.executable("mocword") },
       },
       config = function()
-        require("nvim_cmp")
+        require("blink_config").setup()
       end,
     },
 
@@ -638,10 +617,18 @@ require("lazy").setup({
     },
 
     {
-      "easymotion/vim-easymotion",
+      "folke/flash.nvim",
       keys = {
-        { "<Leader>e",  "<Plug>(easymotion-prefix)", remap = true, silent = true, desc = "EasyMotion" },
-        { "<Leader>ed", "<Plug>(easymotion-bd-w)",   remap = true, silent = true, desc = "EasyMotion word" },
+        { "<Leader>ed", function() require("edit_config").jump_word() end, mode = { "n", "x", "o" }, desc = "Jump: word" },
+        { "<Leader>ew", function() require("edit_config").jump_word() end, mode = { "n", "x", "o" }, desc = "Jump: word" },
+        { "<Leader>el", function() require("edit_config").jump_line() end, mode = { "n", "x", "o" }, desc = "Jump: line" },
+        { "<Leader>es", function() require("flash").jump() end,            mode = { "n", "x", "o" }, desc = "Jump: search" },
+      },
+      opts = {
+        -- d などと組み合わせたとき、w や / と同じく移動先の文字を含めない
+        jump = { inclusive = false },
+        -- f / t / F / T は標準の動作のままにする
+        modes = { char = { enabled = false } },
       },
     },
 
@@ -715,10 +702,22 @@ require("lazy").setup({
 
     {
       -- 箇条書きの自動継続、Tab / Shift+Tab によるネスト変更など。Neovim 0.11 以降が必要。
-      -- <CR> / <Tab> は、nvim-cmp など既存の buffer-local マップがあればそちらへ委譲される。
+      -- 既存の buffer-local マップがあると <CR> / <Tab> を登録しないため、直前に blink.cmp のマップを外す。
+      -- setup() も FileType を使うので、autocmd は setup() より先に登録する。
       "YousefHadder/markdown-plus.nvim",
       event = "User LazyFt_markdown",
-      opts = {},
+      config = function()
+        local release = require("blink_config").release_keymaps
+        vim.api.nvim_create_autocmd("FileType", {
+          group = vim.api.nvim_create_augroup("markdown_plus_keymaps", { clear = true }),
+          pattern = "markdown",
+          callback = function(args) release(args.buf) end,
+        })
+        if vim.bo.filetype == "markdown" then
+          release(vim.api.nvim_get_current_buf())
+        end
+        require("markdown-plus").setup({})
+      end,
     },
 
     {
@@ -781,58 +780,25 @@ require("lazy").setup({
     -- },
 
     ---------------------------------------------------------------------------
-    -- textobj 系（vimscript）
+    -- 囲み文字 / テキストオブジェクト
     ---------------------------------------------------------------------------
-    { "kana/vim-textobj-user",             lazy = true },
-
     {
-      "kana/vim-textobj-syntax",
+      "nvim-mini/mini.surround",
       keys = {
-        { "ay", "<Plug>(textobj-syntax-a)", mode = { "o", "x" }, remap = true, desc = "Syntax text object around" },
-        { "iy", "<Plug>(textobj-syntax-i)", mode = { "o", "x" }, remap = true, desc = "Syntax text object inside" },
+        { "sa", mode = { "n", "x" }, desc = "Surround add" },
+        { "sd", mode = { "n", "x" }, desc = "Surround delete" },
+        { "sr", mode = { "n", "x" }, desc = "Surround replace" },
       },
-      dependencies = { "kana/vim-textobj-user" },
-      init = function()
-        vim.g.textobj_syntax_no_default_key_mappings = 1
+      config = function()
+        require("edit_config").surround()
       end,
     },
 
     {
-      "thinca/vim-textobj-between",
-      keys = {
-        { "af", "<Plug>(textobj-between-a)", mode = { "o", "x" }, remap = true, desc = "Between text object around" },
-        { "if", "<Plug>(textobj-between-i)", mode = { "o", "x" }, remap = true, desc = "Between text object inside" },
-      },
-      dependencies = { "kana/vim-textobj-user" },
-      init = function()
-        vim.g.textobj_between_no_default_key_mappings = 1
-      end,
-    },
-
-    { "kana/vim-operator-user",            lazy = true },
-    { "osyo-manga/vim-textobj-multiblock", lazy = true, dependencies = { "kana/vim-textobj-user" } },
-
-    {
-      "rhysd/vim-operator-surround",
-      keys = {
-        { "sa", "<Plug>(operator-surround-append)", mode = "x", remap = true, desc = "Surround append" },
-        { "sd", "<Plug>(operator-surround-delete)", mode = "x", remap = true, desc = "Surround delete" },
-        { "sr", "<Plug>(operator-surround-replace)", mode = "x", remap = true, desc = "Surround replace" },
-        { "sdd", "<Plug>(operator-surround-delete)<Plug>(textobj-multiblock-a)", mode = "n", remap = true, desc = "Surround delete block" },
-        { "srr", "<Plug>(operator-surround-replace)<Plug>(textobj-multiblock-a)", mode = "n", remap = true, desc = "Surround replace block" },
-      },
-      dependencies = { "kana/vim-operator-user", "osyo-manga/vim-textobj-multiblock" },
-    },
-
-    {
-      "kana/vim-textobj-entire",
-      keys = {
-        { "av", "<Plug>(textobj-entire-a)", mode = { "o", "x" }, remap = true, desc = "Entire text object around" },
-        { "iv", "<Plug>(textobj-entire-i)", mode = { "o", "x" }, remap = true, desc = "Entire text object inside" },
-      },
-      dependencies = { "kana/vim-textobj-user" },
-      init = function()
-        vim.g.textobj_entire_no_default_key_mappings = 1
+      "nvim-mini/mini.ai",
+      event = "VeryLazy",
+      config = function()
+        require("edit_config").textobjects()
       end,
     },
 
