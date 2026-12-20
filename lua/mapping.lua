@@ -105,7 +105,12 @@ map('n', '<Leader>fed', function()
 end, 'Edit Neovim init.lua')
 map('n', '>', '>>', 'Indent line')
 map('n', '<', '<<', 'Dedent line')
-map('n', 'O', 'O<Esc>0D', 'Open blank line above')
+-- 挿入モードを経由しないので、箇条書きや コメントの自動継続が入らない
+map('n', 'O', function()
+  local lnum = vim.api.nvim_win_get_cursor(0)[1]
+  vim.api.nvim_buf_set_lines(0, lnum - 1, lnum - 1, false, vim.fn['repeat']({ '' }, vim.v.count1))
+  vim.api.nvim_win_set_cursor(0, { lnum, 0 })
+end, 'Open blank line above')
 map('n', '?', '/', 'Forward search')
 map('n', '<Leader>c<Leader>', 'gcc', 'Toggle comment', { remap = true })
 map('x', '<Leader>c<Leader>', 'gc', 'Toggle comment', { remap = true })

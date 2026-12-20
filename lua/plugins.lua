@@ -733,13 +733,26 @@ require("lazy").setup({
       event = "User LazyFt_markdown",
       config = function()
         local release = require("blink_config").release_keymaps
+        -- markdown-plus の O（箇条書きを上に追加）を使わず、mapping.lua の O（空行を上に追加）を維持する。
+        -- 既存の buffer-local マップがあるとプラグインは既定キーを登録しないので、先に同じ処理を張る。
+        local function keep_blank_line_above(buf)
+          local global_O = vim.fn.maparg("O", "n", false, true)
+          if global_O.callback then
+            vim.keymap.set("n", "O", global_O.callback, { buffer = buf, desc = global_O.desc })
+          end
+        end
         vim.api.nvim_create_autocmd("FileType", {
           group = vim.api.nvim_create_augroup("markdown_plus_keymaps", { clear = true }),
           pattern = "markdown",
-          callback = function(args) release(args.buf) end,
+          callback = function(args)
+            release(args.buf)
+            keep_blank_line_above(args.buf)
+          end,
         })
         if vim.bo.filetype == "markdown" then
-          release(vim.api.nvim_get_current_buf())
+          local buf = vim.api.nvim_get_current_buf()
+          release(buf)
+          keep_blank_line_above(buf)
         end
         require("markdown-plus").setup({})
       end,
