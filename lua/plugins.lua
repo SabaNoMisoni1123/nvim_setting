@@ -103,6 +103,41 @@ require("lazy").setup({
       end,
     },
 
+    -- コマンドライン、input() の入力欄、メッセージ、通知をポップアップにする
+    {
+      "folke/noice.nvim",
+      event = "VeryLazy",
+      dependencies = {
+        "MunifTanjim/nui.nvim",
+        -- 通知のポップアップ表示に使う。notifier 以外は有効にしない
+        {
+          "folke/snacks.nvim",
+          opts = {
+            notifier = { enabled = true },
+            -- 長い行は切り詰めずに折り返す
+            styles = { notification = { wo = { wrap = true } } },
+          },
+        },
+      },
+      opts = {
+        -- 検索件数は lualine で表示する
+        messages = { view_search = false },
+        -- コマンドラインの補完は blink.cmp が担う
+        popupmenu = { enabled = false },
+        lsp = {
+          -- hover の Markdown を noice で整形する
+          override = {
+            ["vim.lsp.util.convert_input_to_markdown_lines"] = true,
+            ["vim.lsp.util.stylize_markdown"] = true,
+          },
+          -- signature help は blink.cmp が担う
+          signature = { enabled = false },
+          -- noice のハンドラは不具合でサーバーのメッセージが消えるため、標準の処理（vim.notify 経由で通知）を使う
+          message = { enabled = false },
+        },
+      },
+    },
+
     {
       "folke/which-key.nvim",
       event = "VeryLazy",
