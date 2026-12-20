@@ -7,7 +7,7 @@ local M = {}
 local startup_project = nil
 local platform = require("platform")
 
-local function projects()
+function M.projects()
   local list = { vim.fn.stdpath("config") }
   local path = vim.fs.joinpath(vim.uv.os_homedir(), "local_projects.lua")
   if vim.fn.filereadable(path) == 1 then
@@ -31,7 +31,7 @@ function M.prepare_startup()
   if not can_restore() then return false end
 
   local patterns = {}
-  for _, p in ipairs(projects()) do
+  for _, p in ipairs(M.projects()) do
     local pattern = vim.fs.normalize(p):gsub("/+$", "")
     if platform.is_windows then pattern = pattern:lower() end
     local ok, glob = pcall(vim.glob.to_lpeg, pattern)
@@ -76,7 +76,7 @@ end
 
 function M.setup()
   require("neovim-project").setup({
-    projects = startup_project and { startup_project } or projects(),
+    projects = startup_project and { startup_project } or M.projects(),
     last_session_on_startup = false,
     dashboard_mode = startup_project == nil,
     picker = {
@@ -91,7 +91,7 @@ function M.setup()
   })
   if startup_project then
     -- 復元後は一覧に全パターンを表示する。
-    require("neovim-project.config").options.projects = projects()
+    require("neovim-project.config").options.projects = M.projects()
   end
 end
 

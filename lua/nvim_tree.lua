@@ -10,9 +10,9 @@ local function my_on_attach(bufnr)
   vim.keymap.set('n', 'o', api.node.open.edit, opts('Open'))
   vim.keymap.set('n', 'O', api.node.run.system, opts('Run System'))
   vim.keymap.set('n', '<2-LeftMouse>', api.node.open.edit, opts('Open'))
-  vim.keymap.set('n', 'h', api.tree.change_root_to_parent, opts('Up'))
+  vim.keymap.set('n', 'h', api.node.navigate.parent_close, opts('Close Parent'))
   vim.keymap.set('n', 'H', api.tree.collapse_all, opts('Collapse All'))
-  vim.keymap.set('n', 'l', api.tree.change_root_to_node, opts('CD'))
+  vim.keymap.set('n', 'l', api.node.open.edit, opts('Expand or Open'))
   vim.keymap.set('n', '.', api.filter.dotfiles.toggle, opts('Toggle Dotfiles'))
   vim.keymap.set('n', '<C-s>', api.node.open.horizontal, opts('Open: Horizontal Split'))
   vim.keymap.set('n', '<C-v>', api.node.open.vertical, opts('Open: Vertical Split'))
@@ -33,14 +33,30 @@ local function my_on_attach(bufnr)
   vim.keymap.set('n', 'q', api.tree.close, opts('Close'))
 end
 
+-- 登録プロジェクトのフォルダ一覧。ツリーのルート候補にする（入れ子は内側を優先）
+local function project_dirs()
+  local dirs = {}
+  for _, pattern in ipairs(require("project_config").projects()) do
+    for _, dir in ipairs(vim.fn.glob(vim.fs.normalize(pattern), true, true)) do
+      if vim.fn.isdirectory(dir) == 1 then
+        dirs[#dirs + 1] = vim.uv.fs_realpath(dir)
+      end
+    end
+  end
+  table.sort(dirs, function(a, b) return #a > #b end)
+  return dirs
+end
+
 require 'nvim-tree'.setup {
   on_attach = my_on_attach,
   -- neovim-project がプロジェクトを開くときの :cd にツリーのルートを追従させる
   sync_root_with_cwd = true,
+  -- update_root を指定して開くと、作業フォルダ外のファイルはプロジェクトルートを起点にする
+  root_dirs = project_dirs(),
   actions = {
     change_dir = {
-      -- グローバル cwd（プロジェクトルート）より上の階層へは移動させない
-      restrict_above_cwd = true,
+      -- ツリーのルート変更で、ウィンドウの作業フォルダを変えない
+      enable = false,
     },
   },
   view = {
@@ -52,6 +68,8 @@ require 'nvim-tree'.setup {
     ignore = false
   },
   renderer = {
+    -- 先頭の .. 行からルートより上へ移動しないように、行ごと表示しない
+    root_folder_label = false,
     icons = {
       git_placement = "after"
     },

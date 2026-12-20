@@ -10,16 +10,6 @@ local has_treesitter_tools = platform.executable("tree-sitter")
     and platform.executable("tar")
     and platform.first_executable({ "cc", "gcc", "clang", "cl" }) ~= nil
 
--- 開いているファイルの場所を起点にツリーを開閉する（ファイルでなければ作業フォルダ）
-local function toggle_tree_at_file()
-  local name = vim.api.nvim_buf_get_name(0)
-  local dir = vim.bo.buftype == "" and name ~= "" and vim.fs.dirname(name) or nil
-  if dir and vim.fn.isdirectory(dir) == 0 then
-    dir = nil
-  end
-  require("nvim-tree.api").tree.toggle({ path = dir or vim.fn.getcwd(), find_file = dir ~= nil })
-end
-
 -- requires に書いた外部コマンドがない端末では、そのキーを登録しない
 local function available_keys(keys)
   return vim.tbl_filter(function(key)
@@ -296,14 +286,14 @@ require("lazy").setup({
     ---------------------------------------------------------------------------
     {
       "nvim-tree/nvim-tree.lua",
-      cmd = { "NvimTreeToggle", "NvimTreeOpen", "NvimTreeFocus", "NvimTreeFindFile" },
+      cmd = { "NvimTreeToggle", "NvimTreeOpen", "NvimTreeFocus", "NvimTreeFindFile", "NvimTreeFindFileToggle" },
       keys = {
-        { "<C-n>",     toggle_tree_at_file, desc = "Toggle NvimTree at current file" },
-        { "<C-b>",     toggle_tree_at_file, desc = "Toggle NvimTree at current file" },
-        { "<Leader>n", "<Cmd>NvimTreeFocus<CR>",                  desc = "Focus NvimTree" },
-        { "<C-e>",     "<Cmd>NvimTreeFocus<CR>",                  desc = "Show and focus NvimTree", mode = "n" },
-        { "<Leader>d", toggle_tree_at_file, desc = "Toggle NvimTree at current file" },
-        { "st",        "<Cmd>tabnew<CR><Cmd>NvimTreeOpen<CR>",    desc = "Open NvimTree in new tab" },
+        { "<C-n>",     "<Cmd>NvimTreeFindFileToggle!<CR>",             desc = "Toggle NvimTree at current file" },
+        { "<C-b>",     "<Cmd>NvimTreeFindFileToggle!<CR>",             desc = "Toggle NvimTree at current file" },
+        { "<Leader>n", "<Cmd>NvimTreeFindFile!<CR>",                   desc = "Focus NvimTree" },
+        { "<C-e>",     "<Cmd>NvimTreeFindFile!<CR>",                   desc = "Show and focus NvimTree", mode = "n" },
+        { "<Leader>d", "<Cmd>NvimTreeFindFileToggle!<CR>",             desc = "Toggle NvimTree at current file" },
+        { "st",        "<Cmd>tab split<CR><Cmd>NvimTreeFindFile!<CR>", desc = "Open NvimTree in new tab" },
       },
       dependencies = { "nvim-tree/nvim-web-devicons" },
       init = function()
