@@ -67,11 +67,6 @@ else
   }
 end
 
-local todo_panel = require("todo_panel")
-if platform.executable("rg") then
-  todo_panel.create_user_commands()
-end
-
 require("lazy_events").setup()
 require("lazy").setup({
     ---------------------------------------------------------------------------
@@ -174,7 +169,6 @@ require("lazy").setup({
         { "<Leader>fC", function() require("telescope.builtin").commands() end,        desc = "Commands" },
         { "<Leader>fg", function() require("telescope.builtin").live_grep() end,       desc = "Live grep", requires = "rg" },
         { "<C-_>",      function() require("telescope.builtin").live_grep() end,       desc = "Live grep", requires = "rg" },
-        { "<C-g>",      function() todo_panel.open() end,                              desc = "TODO/FIX panel", requires = "rg" },
         { "<Leader>fT", function() require("telescope.builtin").treesitter() end,      desc = "Treesitter" },
         { "<Leader>fq", function() require("telescope.builtin").quickfix() end,        desc = "Quickfix" },
         { "<Leader>fh", function() require("telescope.builtin").help_tags() end,       desc = "Help tags" },
@@ -407,27 +401,65 @@ require("lazy").setup({
           signs = true,
           sign_priority = 8,
           merge_keywords = false,
+          -- 拾う対象は、行頭（インデント可）が次のいずれかの行だけ
+          --   "TODO: " / "TODO(YYYY-MM-DD): " / "- TODO: " / "- TODO(YYYY-MM-DD): " / "- [ ] "
+          -- パターンは KEYWORDS を使わず直接書く（日付付きと "- [ ]" を扱うため）。
+          -- highlight 側は、一致全体の外側グループが m[2]、その中の (TODO) が m[3] になる（"- [ ] " は alt のキーと一致させる）
           keywords = {
-            FIX  = { icon = "", color = "error", alt = { "FIXME:", "BUG:", "FIXIT:", "ISSUE:", "FIX:" } },
-            TODO = { icon = "", color = "info", alt = { "TODO:" } },
-            HACK = { icon = "", color = "warning", alt = { "HACK:" } },
-            WARN = { icon = "", color = "warning", alt = { "WARNING:", "XXX:", "WARN:" } },
-            PERF = { icon = "", color = "info", alt = { "OPTIM:", "PERFORMANCE:", "OPTIMIZE:", "PERF:" } },
-            NOTE = { icon = "", color = "hint", alt = { "INFO:", "MEMO:", "HINT:", "WATCHME:", "NOTE:" } },
-            TEST = { icon = "", color = "test", alt = { "TESTING:", "PASSED:", "FAILED:", "TEST:" } },
+            TODO = { icon = "", color = "info", alt = { "- [ ] " } },
           },
           highlight = {
             before = "",
             keyword = "wide",
             after = "fg",
-            pattern = [[^(((KEYWORDS):\s))]],
+            pattern = [[^\s*(%(- )?(TODO)(\(\d{4}-\d{2}-\d{2}\))?:\s|- \[ \] )]],
             comments_only = false,
           },
           search = {
-            pattern = [[^(KEYWORDS):\s]],
+            -- args は既定値を丸ごと置き換えるため、既定の引数も書く
+            -- .todoignore（プロジェクトルート = nvim の cwd に置く。gitignore と同じ書式）に書いた
+            -- フォルダやファイルは検索から除外する。無くても動く（rg が警告を出すだけ）
+            args = {
+              "--color=never",
+              "--no-heading",
+              "--with-filename",
+              "--line-number",
+              "--column",
+              "--ignore-file=.todoignore",
+            },
+            pattern = [[^\s*((- )?TODO(\(\d{4}-\d{2}-\d{2}\))?:\s|- \[ \]\s)]],
           },
         })
       end,
+    },
+
+    -- TODO をフォルダ > ファイル > 行のツリーで表示する（VS Code の todo-tree 相当）
+    -- j/k で選び、<CR> でジャンプ、o でジャンプして閉じる、za で折りたたみ、q で閉じる
+    {
+      "folke/trouble.nvim",
+      cmd = { "Trouble" },
+      dependencies = { "folke/todo-comments.nvim" },
+      keys = available_keys({
+        { "<C-g>", "<Cmd>Trouble todo toggle<CR>", desc = "TODO tree", requires = "rg" },
+      }),
+      opts = {
+        modes = {
+          todo = {
+            focus = true,
+            win = { position = "right", size = { width = 60 } },
+            groups = {
+              { "directory" },
+              { "filename", format = "{file_icon} {basename} {count}" },
+            },
+            sort = { "filename", "pos" },
+            keys = {
+              H = "fold_close_all", -- 全て閉じる
+              L = "fold_open_all",  -- 全て開く
+              o = "fold_toggle",    -- 現在のフォルダ/ファイルを 1 階層だけ開閉（既定の jump_close を置き換え）
+            },
+          },
+        },
+      },
     },
 
     {
