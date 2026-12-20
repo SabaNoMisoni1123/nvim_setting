@@ -76,7 +76,7 @@ return {
 | Markdown・文書 | markdown-plus.nvim、markdown-preview.nvim、img-clip.nvim、vimtex、memolist.vim |
 | Git | gitsigns.nvim、neogit、diffview-plus.nvim、git-conflict.nvim |
 | プロジェクト | neovim-project、neovim-session-manager |
-| タスク・翻訳 | overseer.nvim、pantran.nvim、vim-translator |
+| タスク・翻訳 | overseer.nvim、pantran.nvim |
 | AI | claudecode.nvim |
 
 ## ディレクトリ構成

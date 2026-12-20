@@ -614,24 +614,12 @@ require("lazy").setup({
     -- translate / memo / utility
     ---------------------------------------------------------------------------
     {
-      "voldikss/vim-translator",
-      cond = platform.first_executable({ "python3", "python" }) ~= nil,
-      cmd = "Translate",
-      keys = {
-        { "<Leader>x", ":'<,'>Translate<CR>", mode = "x", desc = "Translate selection" },
-      },
-      init = function()
-        vim.g.translator_target_lang = "ja"
-        vim.g.translator_default_engines = { "google" }
-        vim.g.translator_window_type = "popup"
-        vim.g.translator_window_max_width = 0.6
-        vim.g.translator_window_max_height = 0.6
-      end,
-    },
-    {
       "potamides/pantran.nvim",
       cond = platform.executable("curl"),
       cmd = { "Pantran", "PantranSmart", "PantranEngine" },
+      keys = {
+        { "<Leader>x", ":'<,'>PantranSmart<CR>", mode = "x", desc = "Translate selection" },
+      },
       config = function()
         require("pantran_config").setup()
       end,
@@ -838,16 +826,19 @@ require("lazy").setup({
       -- WSL では cmd.exe でブラウザを開く。init.lua が /mnt/* を PATH から除くため、cmd.exe を PATH の通った場所（~/.local/bin など）に置く。
     },
 
-    -- {
-    --   "HakonHarnes/img-clip.nvim",
-    --   cmd = { "PasteImage", "ImgClipDebug", "ImgClipConfig" },
-    --   keys = {
-    --     { "<Leader>p", "<Cmd>PasteImage<CR>", desc = "Paste image from clipboard" },
-    --   },
-    --   opts = function()
-    --     return require("img_clip").opts()
-    --   end,
-    -- },
+    {
+      -- クリップボードの画像を貼り付ける。Linux / WSL では xclip か wl-paste が必要（Windows は PowerShell を使う）
+      "HakonHarnes/img-clip.nvim",
+      cond = platform.is_windows or platform.is_mac
+          or platform.executable("xclip") or platform.executable("wl-paste"),
+      cmd = { "PasteImage", "ImgClipDebug", "ImgClipConfig" },
+      keys = {
+        { "<C-p>", "<Cmd>PasteImage<CR>", desc = "Paste image from clipboard" },
+      },
+      opts = function()
+        return require("img_clip").opts()
+      end,
+    },
 
     ---------------------------------------------------------------------------
     -- 囲み文字 / テキストオブジェクト
