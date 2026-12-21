@@ -163,7 +163,8 @@ function M.setup()
         menu = { auto_show = true },
       },
     },
-    fuzzy = { implementation = "prefer_rust" },
+    -- Windows はビルド済みバイナリを取得できない環境があり、起動のたびにダウンロードを試みるため Lua 実装に固定する
+    fuzzy = { implementation = require("platform").is_windows and "lua" or "prefer_rust" },
   })
 
   -- vim-snippets は低優先度で読み込む。
