@@ -73,8 +73,8 @@ return {
 | 補完・LSP | blink.cmp、LuaSnip、nvim-lspconfig、efmls-configs-nvim |
 | 構文 | nvim-treesitter |
 | 編集 | mini.ai、mini.surround、mini.pairs、vim-easy-align、jpmoveword.vim |
-| Markdown・文書 | markdown-plus.nvim、markdown-preview.nvim、img-clip.nvim、vimtex、memolist.vim |
-| Git | gitsigns.nvim、neogit、diffview-plus.nvim、git-conflict.nvim |
+| Markdown・文書 | markdown-plus.nvim、markdown-preview.nvim、img-clip.nvim、vimtex |
+| Git | gitsigns.nvim、diffview-plus.nvim |
 | プロジェクト | neovim-project、neovim-session-manager |
 | タスク・翻訳 | overseer.nvim、pantran.nvim |
 | AI | claudecode.nvim |

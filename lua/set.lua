@@ -48,4 +48,3 @@ vim.opt.undodir = tmp_dir
 vim.opt.undofile = true
 vim.opt.viewdir = tmp_dir
 
-vim.g.have_nerd_font = true

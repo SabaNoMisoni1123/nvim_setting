@@ -147,7 +147,6 @@ require("lazy").setup({
           { "<Leader>f",         group = "Find" },
           { "<Leader>g",         group = "Git" },
           { "<Leader>w",         group = "Project / Save all" },
-          { "<Leader><Leader>m", group = "Memo" },
           { "s",                 group = "Window / Tab" },
         },
       },
@@ -409,9 +408,11 @@ require("lazy").setup({
             TODO = { icon = "", color = "info", alt = { "- [ ] " } },
           },
           highlight = {
+            -- バッファ内の色付けはしない（"wide" は一致の前後 1 文字まで背景色が付き、本文が読めなくなる）
+            -- 一覧（Trouble / Telescope）の表示には影響しない
             before = "",
-            keyword = "wide",
-            after = "fg",
+            keyword = "",
+            after = "",
             pattern = [[^\s*(%(- )?(TODO)(\(\d{4}-\d{2}-\d{2}\))?:\s|- \[ \] )]],
             comments_only = false,
           },
@@ -456,6 +457,20 @@ require("lazy").setup({
               H = "fold_close_all", -- 全て閉じる
               L = "fold_open_all",  -- 全て開く
               o = "fold_toggle",    -- 現在のフォルダ/ファイルを 1 階層だけ開閉（既定の jump_close を置き換え）
+              -- 既定の s（フィルタ切替）を S に移す。action は Trouble 既定のものと同じ
+              s = false,
+              S = {
+                action = function(view)
+                  local f = view:get_filter("severity")
+                  local severity = ((f and f.filter.severity or 0) + 1) % 5
+                  view:filter({ severity = severity }, {
+                    id = "severity",
+                    template = "{hl:Title}Filter:{hl} {severity}",
+                    del = severity == 0,
+                  })
+                end,
+                desc = "Toggle Severity Filter",
+              },
             },
           },
         },
@@ -555,6 +570,20 @@ require("lazy").setup({
       event = "User FilePost",
       config = function()
         require("gitsigns").setup({
+          on_attach = function(buf)
+            local gs = require("gitsigns")
+            local function map(lhs, rhs, desc, mode)
+              vim.keymap.set(mode or "n", lhs, rhs, { buffer = buf, desc = desc })
+            end
+            map("]h", function() gs.nav_hunk("next") end, "Git: next hunk")
+            map("[h", function() gs.nav_hunk("prev") end, "Git: previous hunk")
+            map("<Leader>gp", gs.preview_hunk, "Git: preview hunk")
+            map("<Leader>gb", function() gs.blame_line({ full = true }) end, "Git: blame line")
+            map("<Leader>gs", gs.stage_hunk, "Git: stage / unstage hunk")
+            map("<Leader>gs", function() gs.stage_hunk({ vim.fn.line("."), vim.fn.line("v") }) end,
+              "Git: stage selected lines", "x")
+            map("<Leader>gr", gs.reset_hunk, "Git: reset hunk")
+          end,
           signs = {
             add          = { text = "│" },
             change       = { text = "│" },
@@ -568,44 +597,12 @@ require("lazy").setup({
     },
 
     {
-      "NeogitOrg/neogit",
-      cmd = { "Neogit" },
-      dependencies = { "nvim-lua/plenary.nvim" },
-      keys = {
-        { "<Leader>gs", "<Cmd>Neogit<CR>", desc = "Neogit" },
-      },
-      config = function()
-        require("neogit").setup({ disable_insert_on_commit = true })
-      end,
-    },
-
-    {
-      "akinsho/git-conflict.nvim",
-      event = "User FilePost",
-      cmd = {
-        "GitConflictChooseOurs", "GitConflictChooseTheirs",
-        "GitConflictChooseBoth", "GitConflictChooseNone",
-        "GitConflictNextConflict", "GitConflictPrevConflict",
-        "GitConflictChooseBase", "GitConflictListQf", "GitConflictRefresh",
-      },
-      config = function()
-        require("git-conflict").setup({})
-        -- 初回の BufRead はロード前に終わるため、現在のバッファを検出する。
-        vim.api.nvim_exec_autocmds("BufRead", {
-          group = "GitConflictCommands",
-          buffer = vim.api.nvim_get_current_buf(),
-          modeline = false,
-        })
-      end,
-    },
-
-    {
       -- sindrets/diffview.nvim の後継フォーク（モジュール名とコマンド名は同じ）
       "dlyongemallo/diffview-plus.nvim",
       version = "*",
       keys = {
-        { "<Leader>gd", "<Cmd>DiffviewOpen<CR>",  desc = "DiffviewOpen" },
-        { "<Leader>gq", "<Cmd>DiffviewClose<CR>", desc = "DiffviewClose" },
+        { "<Leader>gd", "<Cmd>DiffviewOpen<CR>",  desc = "Git: diff view" },
+        { "<Leader>gq", "<Cmd>DiffviewClose<CR>", desc = "Git: close diff view" },
       },
       dependencies = { "nvim-lua/plenary.nvim" },
     },
@@ -625,24 +622,6 @@ require("lazy").setup({
       end,
     },
 
-    {
-      "glidenote/memolist.vim",
-      cond = (vim.env.MEMO_DIR or "") ~= "",
-      keys = {
-        { "<Leader><Leader>mn", "<Cmd>MemoNew<CR>",  desc = "MemoNew" },
-        { "<Leader><Leader>ml", "<Cmd>MemoList<CR>", desc = "MemoList" },
-        { "<Leader><Leader>mg", "<Cmd>MemoGrep<CR>", desc = "MemoGrep" },
-      },
-      init = function()
-        vim.g.memolist_path                 = "$MEMO_DIR"
-        vim.g.memolist_memo_date            = "%Y%m%d-%H%M"
-        vim.g.memolist_memo_suffix          = "md"
-        vim.g.memolist_filename_date        = "%y%m%d_"
-        vim.g.memolist_delimiter_yaml_start = "---"
-        vim.g.memolist_delimiter_yaml_end   = "---"
-      end,
-    },
-
     { "junegunn/vim-easy-align",    keys = { { "ga", "<Plug>(EasyAlign)", mode = "x", remap = true, desc = "EasyAlign" } } },
 
     {
@@ -650,6 +629,15 @@ require("lazy").setup({
       event = "InsertEnter",
       config = function()
         require("mini.pairs").setup({})
+      end,
+    },
+
+    -- ファイルタイプ別に決めた文字列をハイライトする（設定は lua/hipatterns_config.lua）
+    {
+      "nvim-mini/mini.hipatterns",
+      event = "User LazyFt_markdown",
+      config = function()
+        require("hipatterns_config").setup()
       end,
     },
 
@@ -889,6 +877,8 @@ require("lazy").setup({
   {
     ui = { border = "single" },
     rocks = { enabled = false },
+    -- 設定ファイルの変更監視は使わない（再読み込みは <Leader>r で再起動する）
+    change_detection = { enabled = false },
     ---------------------------------------------------------------------------
     -- runtime標準pluginの無効化
     ---------------------------------------------------------------------------
@@ -902,6 +892,8 @@ require("lazy").setup({
           "netrwPlugin",
           "matchit",
           "rplugin",
+          "tohtml",
+          "spellfile",
         },
       },
     },
