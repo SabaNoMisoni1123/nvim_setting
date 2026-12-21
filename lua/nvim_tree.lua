@@ -78,3 +78,11 @@ require 'nvim-tree'.setup {
     },
   }
 }
+
+-- ツリーでファイル名を変えたら、LSP にも伝えて import などの参照先を更新する
+do
+  local events = require("nvim-tree.api").events
+  events.subscribe(events.Event.NodeRenamed, function(data)
+    require("snacks").rename.on_rename_file(data.old_name, data.new_name)
+  end)
+end

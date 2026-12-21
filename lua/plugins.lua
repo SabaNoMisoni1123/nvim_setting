@@ -106,7 +106,18 @@ require("lazy").setup({
         "MunifTanjim/nui.nvim",
         -- 通知のポップアップ表示に使う。notifier 以外は有効にしない
         {
+          -- 起動時は notifier だけ有効にする。他の機能は下のキーを押したときに初めて読み込まれる
           "folke/snacks.nvim",
+          keys = {
+            { "<Leader>z", function() require("snacks").scratch() end,        desc = "Scratch buffer" },
+            { "<Leader>Z", function() require("snacks").scratch.select() end, desc = "Select scratch buffer" },
+            {
+              "<Leader>go",
+              function() require("snacks").gitbrowse() end,
+              mode = { "n", "x" },
+              desc = "Git: open in browser",
+            },
+          },
           opts = {
             notifier = { enabled = true },
             -- 長い行は切り詰めずに折り返す
@@ -114,7 +125,27 @@ require("lazy").setup({
           },
         },
       },
+      keys = {
+        { "<Leader>fn", "<Cmd>Noice telescope<CR>", desc = "Message history" },
+        { "<Leader>fN", "<Cmd>Noice dismiss<CR>",   desc = "Dismiss notifications" },
+        -- コマンドの出力を、メッセージではなくポップアップで見る（例: :lua =vim.lsp.get_clients()）
+        {
+          "<S-CR>",
+          function() require("noice").redirect(vim.fn.getcmdline()) end,
+          mode = "c",
+          desc = "Redirect cmdline output",
+        },
+      },
       opts = {
+        presets = {
+          -- 長いメッセージは分割ウィンドウに出し、LSP のポップアップには枠を付ける
+          long_message_to_split = true,
+          lsp_doc_border = true,
+        },
+        routes = {
+          -- 「書き込み」の通知は、短い表示にとどめる
+          { filter = { event = "msg_show", kind = "", find = "written" }, view = "mini" },
+        },
         -- 検索件数は lualine で表示する
         messages = { view_search = false },
         -- コマンドラインの補完は blink.cmp が担う
@@ -271,14 +302,15 @@ require("lazy").setup({
       -- v2 は破壊的変更が続いているため v1 に固定する（タグ版はビルド済みバイナリを使える）
       version = "1.*",
       event = { "InsertEnter", "CmdlineEnter" },
-      dependencies = {
-        { "L3MON4D3/LuaSnip",  build = has_make and "make install_jsregexp" or nil },
-        { "honza/vim-snippets" },
-      },
       config = function()
         require("blink_config").setup()
       end,
     },
+
+    -- blink.cmp のスニペット機能。require されたときに読み込まれる
+    { "L3MON4D3/LuaSnip", lazy = true, build = has_make and "make install_jsregexp" or nil },
+    -- スニペット集。blink_config.lua が、最初の挿入モードで LuaSnip に読み込ませる（プラグイン自体は読み込まない）
+    { "honza/vim-snippets", lazy = true },
 
     ---------------------------------------------------------------------------
     -- Claude Code

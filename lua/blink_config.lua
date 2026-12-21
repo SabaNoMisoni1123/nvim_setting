@@ -43,9 +43,47 @@ function M.release_keymaps(bufnr)
   end)
 end
 
+-- スニペットの読み込みは挿入モードに入るまで遅らせる（LSP のために補完を先に読み込んでも重くしない）
+local function load_snippets()
+  -- vim-snippets は低優先度で読み込む。
+  require("luasnip.loaders.from_snipmate").lazy_load({
+    paths = { vim.fs.joinpath(require("lazy.core.config").plugins["vim-snippets"].dir, "snippets") },
+    default_priority = 1,
+    override_priority = 1,
+  })
+
+  -- 自作スニペットを優先する。
+  local cfg_dir = vim.fn.stdpath("config")
+  require("luasnip.loaders.from_snipmate").lazy_load({
+    paths = { vim.fs.joinpath(cfg_dir, "snippets") },
+    default_priority = 10,
+    override_priority = 10,
+  })
+  require("luasnip.loaders.from_lua").lazy_load({
+    paths = { cfg_dir .. "/lua_snippets" },
+  })
+
+  -- プライベートスニペットは ~/.nvim_snippets/ へのリンクから読む。
+  -- Windows: mklink /J %USERPROFILE%\.nvim_snippets "<実フォルダ>"
+  -- WSL: ln -s "<実フォルダ>" ~/.nvim_snippets
+  -- snipmate/ と lua/ を使い、リポジトリ内の同名トリガーより優先する。
+  local private_root = vim.fs.joinpath(vim.uv.os_homedir(), ".nvim_snippets")
+  local private_snipmate = vim.fs.joinpath(private_root, "snipmate")
+  if vim.fn.isdirectory(private_snipmate) == 1 then
+    require("luasnip.loaders.from_snipmate").lazy_load({
+      paths = { private_snipmate },
+      default_priority = 20,
+      override_priority = 20,
+    })
+  end
+  local private_lua = vim.fs.joinpath(private_root, "lua")
+  if vim.fn.isdirectory(private_lua) == 1 then
+    require("luasnip.loaders.from_lua").lazy_load({ paths = { private_lua } })
+  end
+end
+
 function M.setup()
   split_at_multibyte()
-  local luasnip = require("luasnip")
   require("blink.cmp").setup({
     snippets = { preset = "luasnip" },
     keymap = {
@@ -65,6 +103,7 @@ function M.setup()
       -- キー処理中は本文を変更できないため、展開とジャンプは vim.schedule で行う
       ["<C-k>"] = {
         function()
+          local luasnip = require("luasnip")
           if not luasnip.expand_or_jumpable() then return false end
           vim.schedule(luasnip.expand_or_jump)
           return true
@@ -73,6 +112,7 @@ function M.setup()
       },
       ["<C-j>"] = {
         function()
+          local luasnip = require("luasnip")
           if not luasnip.jumpable(-1) then return false end
           vim.schedule(function() luasnip.jump(-1) end)
           return true
@@ -167,40 +207,10 @@ function M.setup()
     fuzzy = { implementation = require("platform").is_windows and "lua" or "prefer_rust" },
   })
 
-  -- vim-snippets は低優先度で読み込む。
-  require("luasnip.loaders.from_snipmate").lazy_load({
-    paths = { vim.fs.joinpath(require("lazy.core.config").plugins["vim-snippets"].dir, "snippets") },
-    default_priority = 1,
-    override_priority = 1,
-  })
-
-  -- 自作スニペットを優先する。
-  local cfg_dir = vim.fn.stdpath("config")
-  require("luasnip.loaders.from_snipmate").lazy_load({
-    paths = { vim.fs.joinpath(cfg_dir, "snippets") },
-    default_priority = 10,
-    override_priority = 10,
-  })
-  require("luasnip.loaders.from_lua").lazy_load({
-    paths = { cfg_dir .. "/lua_snippets" },
-  })
-
-  -- プライベートスニペットは ~/.nvim_snippets/ へのリンクから読む。
-  -- Windows: mklink /J %USERPROFILE%\.nvim_snippets "<実フォルダ>"
-  -- WSL: ln -s "<実フォルダ>" ~/.nvim_snippets
-  -- snipmate/ と lua/ を使い、リポジトリ内の同名トリガーより優先する。
-  local private_root = vim.fs.joinpath(vim.uv.os_homedir(), ".nvim_snippets")
-  local private_snipmate = vim.fs.joinpath(private_root, "snipmate")
-  if vim.fn.isdirectory(private_snipmate) == 1 then
-    require("luasnip.loaders.from_snipmate").lazy_load({
-      paths = { private_snipmate },
-      default_priority = 20,
-      override_priority = 20,
-    })
-  end
-  local private_lua = vim.fs.joinpath(private_root, "lua")
-  if vim.fn.isdirectory(private_lua) == 1 then
-    require("luasnip.loaders.from_lua").lazy_load({ paths = { private_lua } })
+  if vim.fn.mode():sub(1, 1) == "i" then
+    load_snippets()
+  else
+    vim.api.nvim_create_autocmd("InsertEnter", { once = true, callback = load_snippets })
   end
 end
 
