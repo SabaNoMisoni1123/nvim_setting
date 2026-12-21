@@ -111,6 +111,8 @@ require("lazy").setup({
           keys = {
             { "<Leader>z", function() require("snacks").scratch() end,        desc = "Scratch buffer" },
             { "<Leader>Z", function() require("snacks").scratch.select() end, desc = "Select scratch buffer" },
+            -- 執筆に集中するモード（中央寄せ + 非アクティブ部分を暗くする）。もう一度押すと戻る
+            { "<C-z>",     function() require("snacks").zen() end,            desc = "Zen mode" },
             {
               "<Leader>go",
               function() require("snacks").gitbrowse() end,
@@ -671,6 +673,27 @@ require("lazy").setup({
       config = function()
         require("hipatterns_config").setup()
       end,
+    },
+
+    -- CSV / TSV を桁揃えのテーブルで表示する（表示は仮想テキストで、ファイルの中身は変わらない）
+    {
+      "hat0uma/csvview.nvim",
+      cmd = { "CsvViewEnable", "CsvViewDisable", "CsvViewToggle" },
+      keys = {
+        { "<Leader>v", "<Cmd>CsvViewToggle display_mode=border<CR>", ft = { "csv", "tsv" }, desc = "CSV: table view" },
+      },
+      opts = {
+        keymaps = {
+          -- フィールド単位のテキストオブジェクト
+          textobject_field_inner = { "if", mode = { "o", "x" } },
+          textobject_field_outer = { "af", mode = { "o", "x" } },
+          -- Tab / Shift+Tab で列、Enter / Shift+Enter で行を移動する
+          jump_next_field_end = { "<Tab>", mode = { "n", "v" } },
+          jump_prev_field_end = { "<S-Tab>", mode = { "n", "v" } },
+          jump_next_row = { "<Enter>", mode = { "n", "v" } },
+          jump_prev_row = { "<S-Enter>", mode = { "n", "v" } },
+        },
+      },
     },
 
     {

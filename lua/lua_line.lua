@@ -89,6 +89,34 @@ local function search_count()
   return (' %s %d/%d'):format(pat, sc.current, sc.total)
 end
 
+-- 文字数（空白・改行を除く）。文章系のファイルだけ数え、changedtick で結果を使い回す
+local charcount_fts = { markdown = true, text = true, tex = true, plaintex = true, rst = true }
+local charcount_cache = {}
+local function char_count()
+  local buf = vim.api.nvim_get_current_buf()
+  local mode = vim.fn.mode()
+  -- ビジュアルモードでは選択範囲の文字数（改行を含む）
+  if mode == 'v' or mode == 'V' or mode == '\22' then
+    return ('選択 %d字'):format(vim.fn.wordcount().visual_chars or 0)
+  end
+  local tick = vim.b[buf].changedtick
+  local cached = charcount_cache[buf]
+  if cached and cached.tick == tick then return cached.text end
+
+  local text = ''
+  -- 巨大なファイルは数えない
+  if vim.api.nvim_buf_line_count(buf) <= 20000 then
+    local total = 0
+    for _, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
+      line = line:gsub('%s', ''):gsub('　', '')
+      total = total + vim.fn.strchars(line)
+    end
+    text = ('%d字'):format(total)
+  end
+  charcount_cache[buf] = { tick = tick, text = text }
+  return text
+end
+
 -- indent settings
 local function indent_info()
   local sw = vim.bo.shiftwidth
@@ -176,6 +204,7 @@ require('lualine').setup {
       { gitsigns_status, cond = function() return type(vim.b.gitsigns_status_dict) == "table" end },
       { macro_recording, cond = function() return vim.fn.reg_recording() ~= '' end },
       { search_count },
+      { char_count,      cond = function() return charcount_fts[vim.bo.filetype] == true end },
       { lsp_names,       cond = function() return #vim.lsp.get_clients({ bufnr = 0 }) > 0 end },
       { 'encoding',      cond = function() return vim.bo.fileencoding ~= '' end },
       { 'fileformat' },
