@@ -726,11 +726,10 @@ require("lazy").setup({
       keys = {
         {
           "<Leader>b",
-          "<Plug>(openbrowser-smart-search)",
+          function() require("open_target").open() end,
           mode = { "n", "x" },
-          remap = true,
           silent = true,
-          desc = "OpenBrowser search"
+          desc = "Open URL / file / anchor, or web search"
         },
       },
     },
