@@ -53,6 +53,10 @@ require 'nvim-tree'.setup {
   sync_root_with_cwd = true,
   -- update_root を指定して開くと、作業フォルダ外のファイルはプロジェクトルートを起点にする
   root_dirs = project_dirs(),
+  sort = {
+    -- ファイルは拡張子（最後の1つ）ごとにまとめ、その中を名前順にする
+    sorter = "suffix",
+  },
   actions = {
     change_dir = {
       -- ツリーのルート変更で、ウィンドウの作業フォルダを変えない
