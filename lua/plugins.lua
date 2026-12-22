@@ -332,6 +332,7 @@ require("lazy").setup({
         { "<Leader>ar", "<Cmd>ClaudeCode --resume<CR>",   desc = "Claude: resume" },
         { "<Leader>aC", "<Cmd>ClaudeCode --continue<CR>", desc = "Claude: continue" },
         { "<Leader>am", "<Cmd>ClaudeCodeSelectModel<CR>", desc = "Claude: select model" },
+        { "<Leader>aq", "<Cmd>ClaudeCodeClose<CR>",       desc = "Claude: close (end session)" },
         { "<Leader>ab", "<Cmd>ClaudeCodeAdd %<CR>",       desc = "Claude: add current file" },
         { "<Leader>as", "<Cmd>ClaudeCodeSend<CR>",        desc = "Claude: send selection",  mode = "x" },
         { "<Leader>as", "<Cmd>ClaudeCodeTreeAdd<CR>",     desc = "Claude: add file",        ft = "NvimTree" },
