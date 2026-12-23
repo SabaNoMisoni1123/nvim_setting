@@ -17,18 +17,31 @@ function M.efm_extra_cfg()
     table.insert(tools, textlint)
   end
 
-  -- markdownlint-cli2 (format): stdin->stdout formatting supported by --format
-  if platform.executable("npx") then
+  -- markdownlint-cli2: 整形（--format: 標準入力 -> 標準出力）と診断
+  if platform.executable("markdownlint-cli2") then
+    local command = "markdownlint-cli2"
+    -- 個人用のルールは、ファイルがある端末だけで指定する（指定先がないとコマンドが失敗する）。
     -- cmd.exe は ~ を展開しないため、ここで絶対パスにする
-    local config = '"' .. vim.fs.normalize("~/.markdownlint-cli2.jsonc") .. '"'
+    local config = vim.fs.normalize("~/.markdownlint-cli2.jsonc")
+    if vim.uv.fs_stat(config) then
+      -- Windows の efm は cmd /c で実行し、引用符が引数にそのまま残るため囲まない。
+      -- そのためホームのパスに空白がある端末では指定できない
+      if not platform.is_windows then
+        command = command .. " --config " .. vim.fn.shellescape(config)
+      elseif not config:find(" ", 1, true) then
+        command = command .. " --config " .. config
+      else
+        vim.notify("パスに空白があるため " .. config .. " を指定できません", vim.log.levels.WARN)
+      end
+    end
+
     table.insert(tools, {
-      formatCommand = "npx --yes markdownlint-cli2 --format --config " .. config,
+      formatCommand = command .. " --format",
       formatStdin = true,
     })
-
-    -- markdownlint-cli2 (lint) も efm 経由で欲しい場合（任意）
     table.insert(tools, {
-      lintCommand = "npx --yes markdownlint-cli2 --config " .. config .. " ${INPUT}",
+      lintCommand = command .. " -",
+      lintStdin = true,
       lintIgnoreExitCode = true,
       lintFormats = { "%f:%l %m", "%f:%l:%c %m" },
     })

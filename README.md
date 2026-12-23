@@ -46,7 +46,7 @@ git clone https://github.com/SabaNoMisoni1123/nvim_setting.git ~/.config/nvim
 | Rust | `rust-analyzer` |
 | JSON / HTML / CSS | `vscode-json-language-server`、`vscode-html-language-server`、`vscode-css-language-server` |
 | LaTeX | `texlab` |
-| Markdown | `marksman`、`efm-langserver` |
+| Markdown | `marksman`、`efm-langserver`、`markdownlint-cli2`（`<Leader>lf` での整形と診断） |
 | 文章校正 | `ltex-ls-plus`（なければ `ltex-ls`） |
 | Vim script | `vim-language-server` |
 | ビルド | `make`（telescope-fzf-native、LuaSnip の正規表現） |
