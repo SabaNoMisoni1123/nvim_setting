@@ -105,11 +105,15 @@ require 'nvim-tree'.setup {
     signcolumn = "no"
   },
   git = {
-    ignore = false
+    ignore = false,
+    -- 大きなリポジトリでも Git のマークが無効にならないようにする（既定は 400ms）
+    timeout = 2000,
   },
   renderer = {
     -- 先頭の .. 行からルートより上へ移動しないように、行ごと表示しない
     root_folder_label = false,
+    -- Git の状態に応じて、ファイル名とフォルダ名に色を付ける
+    highlight_git = "name",
     icons = {
       git_placement = "after"
     },
@@ -118,6 +122,32 @@ require 'nvim-tree'.setup {
     },
   }
 }
+
+-- Git の色を、バッファ左端の gitsigns の表示にそろえる
+do
+  local function set_git_colors()
+    local links = {
+      New = "GitSignsAdd",
+      Staged = "GitSignsAdd",
+      Dirty = "GitSignsChange",
+      Renamed = "GitSignsChange",
+      Deleted = "GitSignsDelete",
+      Merge = "GitSignsDelete",
+    }
+    for status, target in pairs(links) do
+      for _, group in ipairs({ "NvimTreeGit" .. status .. "Icon", "NvimTreeGitFile" .. status .. "HL", "NvimTreeGitFolder" .. status .. "HL" }) do
+        vim.api.nvim_set_hl(0, group, { link = target })
+      end
+    end
+  end
+
+  set_git_colors()
+  -- :colorscheme はハイライトを消すため、設定し直す
+  vim.api.nvim_create_autocmd("ColorScheme", {
+    group = vim.api.nvim_create_augroup("nvim_tree_git_colors", { clear = true }),
+    callback = set_git_colors,
+  })
+end
 
 -- ツリーでファイル名を変えたら、LSP にも伝えて import などの参照先を更新する
 do
