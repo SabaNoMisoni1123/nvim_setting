@@ -45,6 +45,17 @@ function M.first_executable(cmds)
   end
 end
 
+-- GUI のファイラーを開ける環境か。Linux は画面（X11 / Wayland）と xdg-open の両方が必要
+function M.has_file_manager()
+  if M.is_windows then
+    return true
+  end
+  if M.is_wsl then
+    return M.executable("/mnt/c/Windows/explorer.exe")
+  end
+  return M.is_linux and (vim.env.DISPLAY or vim.env.WAYLAND_DISPLAY) ~= nil and M.executable("xdg-open")
+end
+
 vim.api.nvim_create_autocmd("VimLeavePre", {
   group = vim.api.nvim_create_augroup("platform_executables", { clear = true }),
   callback = function()

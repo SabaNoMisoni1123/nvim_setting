@@ -1,5 +1,38 @@
 -- lua/nvim_tree.lua
 
+local platform = require("platform")
+
+-- カーソル位置のディレクトリ（ファイルなら親ディレクトリ）を OS のファイラーで開く
+local function open_in_file_manager()
+  local node = require("nvim-tree.api").tree.get_node_under_cursor()
+  if not node or not node.absolute_path then
+    return
+  end
+  local dir = node.absolute_path
+  if vim.fn.isdirectory(dir) == 0 then
+    dir = vim.fs.dirname(dir)
+  end
+  if platform.is_windows then
+    -- vim.ui.open / vim.system は子プロセスを非表示指定で起動し、explorer.exe のウィンドウも
+    -- 見えなくなる。非表示指定のない vim.uv.spawn で起動する。
+    -- 引数はカンマを区切りと解釈されないよう引用符で囲み、そのまま渡す
+    local handle
+    handle = vim.uv.spawn("explorer.exe", {
+      args = { '"' .. dir:gsub("/", "\\") .. '"' },
+      verbatim = true,
+      detached = true,
+    }, function() handle:close() end)
+    if not handle then
+      vim.notify("explorer.exe を起動できませんでした", vim.log.levels.ERROR)
+    end
+    return
+  end
+  local _, err = vim.ui.open(dir)
+  if err then
+    vim.notify(err, vim.log.levels.ERROR)
+  end
+end
+
 local function my_on_attach(bufnr)
   local api = require('nvim-tree.api')
   local function opts(desc)
@@ -31,6 +64,9 @@ local function my_on_attach(bufnr)
   vim.keymap.set('n', '<C-x>', api.fs.cut, opts('Cut file'))
   vim.keymap.set('n', 'dd', api.fs.remove, opts('Delete'))
   vim.keymap.set('n', 'q', api.tree.close, opts('Close'))
+  if platform.has_file_manager() then
+    vim.keymap.set('n', 'e', open_in_file_manager, opts('Open in File Manager'))
+  end
 end
 
 -- 登録プロジェクトのフォルダ一覧。ツリーのルート候補にする（入れ子は内側を優先）
