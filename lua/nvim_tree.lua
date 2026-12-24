@@ -2,6 +2,29 @@
 
 local platform = require("platform")
 
+local M = {}
+
+-- 現在のファイルにカーソルを合わせてツリーを開き、必要ならルートを移す（:NvimTreeFindFile! 相当）。
+-- Windows ではバッファ名に / が残ることがあり、nvim-tree がルートの判定に失敗して
+-- ファイルの親フォルダを起点にするため、区切りを \ にそろえて渡す
+function M.find_file()
+  local path = vim.api.nvim_buf_get_name(0)
+  if platform.is_windows then
+    path = path:gsub("/", "\\")
+  end
+  require("nvim-tree.api").tree.find_file({ buf = path, open = true, focus = true, update_root = true })
+end
+
+-- :NvimTreeFindFileToggle! 相当
+function M.toggle()
+  local tree = require("nvim-tree.api").tree
+  if tree.is_visible() then
+    tree.close()
+  else
+    M.find_file()
+  end
+end
+
 -- カーソル位置のディレクトリ（ファイルなら親ディレクトリ）を OS のファイラーで開く
 local function open_in_file_manager()
   local node = require("nvim-tree.api").tree.get_node_under_cursor()
@@ -156,3 +179,5 @@ do
     require("snacks").rename.on_rename_file(data.old_name, data.new_name)
   end)
 end
+
+return M

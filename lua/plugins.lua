@@ -349,12 +349,19 @@ require("lazy").setup({
       "nvim-tree/nvim-tree.lua",
       cmd = { "NvimTreeToggle", "NvimTreeOpen", "NvimTreeFocus", "NvimTreeFindFile", "NvimTreeFindFileToggle" },
       keys = {
-        { "<C-n>",     "<Cmd>NvimTreeFindFileToggle!<CR>",             desc = "Toggle NvimTree at current file" },
-        { "<C-b>",     "<Cmd>NvimTreeFindFileToggle!<CR>",             desc = "Toggle NvimTree at current file" },
-        { "<Leader>n", "<Cmd>NvimTreeFindFile!<CR>",                   desc = "Focus NvimTree" },
-        { "<C-e>",     "<Cmd>NvimTreeFindFile!<CR>",                   desc = "Show and focus NvimTree", mode = "n" },
-        { "<Leader>d", "<Cmd>NvimTreeFindFileToggle!<CR>",             desc = "Toggle NvimTree at current file" },
-        { "st",        "<Cmd>tab split<CR><Cmd>NvimTreeFindFile!<CR>", desc = "Open NvimTree in new tab" },
+        { "<C-n>",     function() require("nvim_tree").toggle() end, desc = "Toggle NvimTree at current file" },
+        { "<C-b>",     function() require("nvim_tree").toggle() end, desc = "Toggle NvimTree at current file" },
+        { "<Leader>n", function() require("nvim_tree").find_file() end, desc = "Focus NvimTree" },
+        { "<C-e>",     function() require("nvim_tree").find_file() end, desc = "Show and focus NvimTree", mode = "n" },
+        { "<Leader>d", function() require("nvim_tree").toggle() end, desc = "Toggle NvimTree at current file" },
+        {
+          "st",
+          function()
+            vim.cmd("tab split")
+            require("nvim_tree").find_file()
+          end,
+          desc = "Open NvimTree in new tab",
+        },
       },
       dependencies = { "nvim-tree/nvim-web-devicons" },
       init = function()
