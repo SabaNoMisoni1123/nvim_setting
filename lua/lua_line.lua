@@ -60,35 +60,6 @@ local function macro_recording()
   return ' @' .. reg
 end
 
--- search count
-local function search_count()
-  -- 直近検索パターン
-  local pat = vim.fn.getreg('/')
-  if not pat or pat == '' then return '' end
-
-  -- 正規表現フラグを軽く除去（見た目用）
-  pat = pat:gsub([[\V]], '')
-           :gsub([[\c]], '')
-           :gsub([[\C]], '')
-
-  local maxlen = 10
-  if vim.fn.strchars(pat) > maxlen then
-    pat = vim.fn.strcharpart(pat, 0, maxlen) .. '…'
-  end
-
-  -- ヒット数
-  local ok, sc = pcall(vim.fn.searchcount, { recompute = 1, maxcount = 9999 })
-  if not ok or not sc or sc.total == 0 then
-    return (' %s'):format(pat)
-  end
-
-  if sc.incomplete == 1 then
-    return (' %s ?/%d'):format(pat, sc.total)
-  end
-
-  return (' %s %d/%d'):format(pat, sc.current, sc.total)
-end
-
 -- 文字数（空白・改行を除く）。文章系のファイルだけ数え、changedtick で結果を使い回す
 local charcount_fts = { markdown = true, text = true, tex = true, plaintex = true, rst = true }
 local charcount_cache = {}
@@ -117,14 +88,6 @@ local function char_count()
   return text
 end
 
--- indent settings
-local function indent_info()
-  local sw = vim.bo.shiftwidth
-  local ts = vim.bo.tabstop
-  local et = vim.bo.expandtab and 'sp' or 'tab'
-  return ('󰌒 %s:%d/%d'):format(et, sw, ts)
-end
-
 -- project root (no project.nvim require; uses similar patterns)
 local root_patterns = { ".git", "package.json", ".textlintrc.js", ".textlintrc", "pyproject.toml", "Makefile",
   "README.md" }
@@ -140,6 +103,35 @@ local function project_root()
   local root = vim.fs.dirname(found[1])
   if not root or root == '' then return '' end
   return ' ' .. vim.fs.basename(root)
+end
+
+-- 上部のタブ 1 つ分に、そのタブページの画面に出ている全ファイル名を並べる（tabs の fmt）
+local function tab_files(_, tab)
+  local names, seen = {}, {}
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(tab.tabId)) do
+    local buf = vim.api.nvim_win_get_buf(win)
+    local buftype = vim.bo[buf].buftype
+    -- ポップアップ、quickfix、入力欄は除く。同じファイルを分割して開いた場合は 1 つにまとめる
+    if vim.api.nvim_win_get_config(win).relative == '' and buftype ~= 'quickfix' and buftype ~= 'prompt' and not seen[buf] then
+      seen[buf] = true
+      local path = vim.api.nvim_buf_get_name(buf)
+      local name = vim.fn.fnamemodify(path, ':t')
+      if vim.bo[buf].filetype == 'NvimTree' then
+        name = 'Tree'
+      elseif buftype == 'terminal' then
+        name = 'terminal'
+      elseif name == '' then
+        name = '[No Name]'
+      end
+      local ok, devicons = pcall(require, 'nvim-web-devicons')
+      local icon = ok and devicons.get_icon(name, vim.fn.fnamemodify(name, ':e'))
+      if icon then name = icon .. ' ' .. name end
+      if vim.bo[buf].modified then name = name .. ' ●' end
+      names[#names + 1] = name:gsub('%%', '%%%%') -- ステータス行の書式として解釈させない
+    end
+  end
+  -- lualine は表示中のタブの前後に区切りを描かないため、2 つ目以降の先頭に付ける
+  return (tab.tabnr > 1 and '│ ' or '') .. table.concat(names, '  ')
 end
 
 -- gitsigns (no require; shows only when gitsigns already populated buffer vars)
@@ -178,11 +170,13 @@ require('lualine').setup {
     }
   },
   sections = {
-    lualine_a = { function() return mode_map[vim.api.nvim_get_mode()["mode"]] or '' end },
+    lualine_a = { function() return mode_map[vim.api.nvim_get_mode()["mode"]] or '' end },
     lualine_b = {
       'branch',
+      { gitsigns_status, cond = function() return type(vim.b.gitsigns_status_dict) == "table" end },
       {
-        project_root
+        'diagnostics',
+        symbols = { error = '', warn = '', info = '', hint = '' },
       },
     },
     lualine_c = {
@@ -190,25 +184,19 @@ require('lualine').setup {
         'filename',
         path = 1, -- 0:tail 1:relative 2:absolute 3:absolute
         shorting_target = 40,
-        symbols = { modified = ' ●', readonly = ' ', unnamed = '[No Name]' },
+        symbols = { modified = ' ●', readonly = ' ', unnamed = '[No Name]' },
       }
     },
     lualine_x = {
       { 'filetype',      icon_only = true },
       -- overseer は読み込まれたときに plugins.lua の config が追加する。
-      {
-        'diagnostics',
-        symbols = { error = '', warn = '', info = '', hint = '' },
-      },
       { vimtex_status,   cond = function() return vim.bo.filetype == 'tex' end },
-      { gitsigns_status, cond = function() return type(vim.b.gitsigns_status_dict) == "table" end },
       { macro_recording, cond = function() return vim.fn.reg_recording() ~= '' end },
-      { search_count },
       { char_count,      cond = function() return charcount_fts[vim.bo.filetype] == true end },
       { lsp_names,       cond = function() return #vim.lsp.get_clients({ bufnr = 0 }) > 0 end },
-      { 'encoding',      cond = function() return vim.bo.fileencoding ~= '' end },
-      { 'fileformat' },
-      { indent_info },
+      -- 文字コードと改行コードは、UTF-8 / unix でないときだけ出す
+      { 'encoding',      cond = function() return vim.bo.fileencoding ~= '' and vim.bo.fileencoding ~= 'utf-8' end },
+      { 'fileformat',    cond = function() return vim.bo.fileformat ~= 'unix' end },
     },
     lualine_y = { 'progress' },
     lualine_z = { 'location' }
@@ -222,11 +210,19 @@ require('lualine').setup {
     lualine_z = {}
   },
   tabline = {
-    lualine_a = { 'tabs' },
-    lualine_b = { 'branch' },
+    lualine_a = {
+      {
+        'tabs', -- タブページごとに区切って並べる
+        mode = 1,
+        max_length = function() return vim.o.columns - 30 end,
+        show_modified_status = false, -- 未保存の印は、ファイルごとに fmt で付ける
+        fmt = tab_files,
+      },
+    },
+    lualine_b = {},
     lualine_c = {},
     lualine_x = {},
-    lualine_y = {},
-    lualine_z = {}
+    lualine_y = { project_root },
+    lualine_z = {},
   },
 }

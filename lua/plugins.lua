@@ -148,8 +148,6 @@ require("lazy").setup({
           -- 「書き込み」の通知は、短い表示にとどめる
           { filter = { event = "msg_show", kind = "", find = "written" }, view = "mini" },
         },
-        -- 検索件数は lualine で表示する
-        messages = { view_search = false },
         -- コマンドラインの補完は blink.cmp が担う
         popupmenu = { enabled = false },
         lsp = {

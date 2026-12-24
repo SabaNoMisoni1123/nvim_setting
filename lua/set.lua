@@ -37,7 +37,7 @@ vim.opt.matchpairs:append { "「:」", "（:）" }
 vim.opt.formatoptions:append("mM")
 vim.opt.sessionoptions:remove { "buffers" }
 vim.opt.completeopt = { "menu", "menuone", "noselect" }
-vim.o.shada = "!,'100,<0,s10,h,%0"
+vim.o.shada = "!,'100,<0,s10,h" -- % は付けない（前回のバッファ一覧が復元され、開いていないファイルが並ぶため）
 
 -- tmp/ は .gitignore 対象のため、clone 直後の環境では作成が必要
 local tmp_dir = vim.fn.stdpath("config") .. "/tmp"
