@@ -853,8 +853,7 @@ require("lazy").setup({
           katex = {},
           uml = {},
           maid = {},
-          disable_sync_scroll = 0,
-          sync_scroll_type = "middle",
+          disable_sync_scroll = 1, -- バッファの移動にプレビューのスクロールを追従させない
           hide_yaml_meta = 1,
           sequence_diagrams = {},
           flowchart_diagrams = {},
