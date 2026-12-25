@@ -143,7 +143,8 @@ local function jump_to_anchor(anchor)
   vim.cmd("normal! zvzt")
 end
 
--- 実在するパスを返す。相対パスは、編集中のファイルの場所、作業フォルダの順に探す
+-- 実在するパスを返す。相対パスは、編集中のファイルの場所、作業フォルダの順に探す。
+-- Markdown では、記述方法によらず編集中のファイルの場所だけを基準にする（無名バッファを除く）
 local function resolve_path(path)
   path = vim.fs.normalize(path)
   local candidates = { path }
@@ -153,7 +154,9 @@ local function resolve_path(path)
     if name ~= "" then
       candidates[1] = vim.fs.joinpath(vim.fs.dirname(name), path)
     end
-    candidates[#candidates + 1] = vim.fs.joinpath(vim.fn.getcwd(), path)
+    if name == "" or vim.bo.filetype ~= "markdown" then
+      candidates[#candidates + 1] = vim.fs.joinpath(vim.fn.getcwd(), path)
+    end
   end
 
   for _, candidate in ipairs(candidates) do
