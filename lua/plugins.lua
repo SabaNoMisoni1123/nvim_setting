@@ -809,18 +809,31 @@ require("lazy").setup({
             vim.keymap.set("n", "O", global_O.callback, { buffer = buf, desc = global_O.desc })
           end
         end
+        -- markdown-plus の Tab は上の項目の本文位置（"- " なら 2、"1. " なら 3）にそろえ、幅を設定できない。
+        -- 箇条書きの行では標準の <C-t> を使い、shiftwidth 単位で字下げする。
+        local function indent_by_shiftwidth(buf)
+          vim.keymap.set("i", "<Tab>", function()
+            local line = vim.api.nvim_get_current_line()
+            for _, marker in ipairs({ "[-+*]", "%d+[.)]", "%a[.)]" }) do
+              if line:match("^%s*" .. marker .. "%s") then return "<C-t>" end
+            end
+            return "<Tab>"
+          end, { buffer = buf, expr = true, desc = "Indent list item by shiftwidth" })
+        end
         vim.api.nvim_create_autocmd("FileType", {
           group = vim.api.nvim_create_augroup("markdown_plus_keymaps", { clear = true }),
           pattern = "markdown",
           callback = function(args)
             release(args.buf)
             keep_blank_line_above(args.buf)
+            indent_by_shiftwidth(args.buf)
           end,
         })
         if vim.bo.filetype == "markdown" then
           local buf = vim.api.nvim_get_current_buf()
           release(buf)
           keep_blank_line_above(buf)
+          indent_by_shiftwidth(buf)
         end
         require("markdown-plus").setup({})
       end,
